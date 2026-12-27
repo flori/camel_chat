@@ -1,0 +1,65 @@
+#!/usr/bin/env ruby
+
+require 'camel_chat'
+include CamelChat::FileEditing
+require 'tins/go'
+include Tins::GO
+
+opts = go 'f:d:F:rtemph', ARGV
+
+# Displays the usage information for the camel_chat_send command.
+#
+# This method outputs a formatted help message that describes the available
+# options and usage of the camel_chat_send command, including details about
+# sending input to a running Camel Chat client.
+#
+# @param rc [ Integer ] the exit code to use when exiting the program
+def usage(rc = 0)
+  puts <<~EOT
+    Usage: #{File.basename($0)} [OPTIONS]
+
+    Options:
+      -r         Wait for the response from Camel Chat and output it
+      -t         Send input as terminal input including commands, e. g. /input
+      -p         Send input with source parsing enabled (defaults to disabled)
+      -f CONFIG  file to read
+      -d DIR     the working directory to derive the socket file from
+      -e         Edit content in editor before sending
+      -m         Strip ANSI color codes from content before sending
+      -F FORMAT  file extension for editor (e.g., rb, md)
+      -h         Show this help message
+
+    Send data to a running Camel Chat client via standard input.
+  EOT
+  exit rc
+end
+
+config = CamelChat::CamelChatConfig.new(opts[?f]).config
+opts[?h] and usage
+begin
+  type = if opts[?t]
+           :terminal_input
+         else
+           opts[?r] ? :socket_input_with_response : :socket_input
+         end
+  content = STDIN.read
+  content = CamelChat::Utils::StripANSI.strip_ansi(content) if opts[?m]
+  if opts[?e]
+    basename = %w[ text ]
+    basename << opts[?F]&.sub(/\A(?=[^.])/, ?.) || '.md'
+    STDIN.reopen('/dev/tty')
+    content = edit_text(content, basename:)
+  end
+  response = CamelChat::ServerSocket.send_to_server_socket(
+    content,
+    type:,
+    config:,
+    working_dir: opts[?d],
+    parse:       !!opts[?p]
+  )
+  type == :socket_input_with_response and puts response.content
+rescue => e
+  warn "Caught #{e.class}: #{e}"
+  exit 1
+end
+exit 0

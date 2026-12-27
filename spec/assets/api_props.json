@@ -1,0 +1,4 @@
+{
+  "error_class": "Camel::Errors::NotFoundError",
+  "error": "404 \"{\\\"src\\\":\\\"llama-swap\\\",\\\"error\\\":{\\\"message\\\":\\\"no router for requested model\\\",\\\"type\\\":\\\"invalid_request_error\\\",\\\"param\\\":null,\\\"code\\\":\\\"not_found\\\"}}\""
+}

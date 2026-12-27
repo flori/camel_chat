@@ -1,0 +1,102 @@
+describe CamelChat::Tools::SearchWeb do
+  let(:chat) do
+    CamelChat::Chat.new(argv: chat_default_config)
+  end
+
+  connect_to_engine
+
+  it 'can have name' do
+    expect(described_class.new(chat).name).to eq 'search_web'
+  end
+
+  it 'can have tool' do
+    expect(described_class.new(chat).tool).to be_a Camel::Tool
+  end
+
+  it 'can be converted to hash' do
+    expect(described_class.new(chat).to_hash).to be_a Hash
+  end
+
+  it 'can be executed successfully with a query' do
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'search_web',
+        arguments: double(
+          query: 'Ruby programming',
+          num_results: nil
+        )
+      )
+    )
+
+    # Mock the search_web method to return a valid response
+    expect(chat).to receive(:search_web).with('Ruby programming', 5).and_return([
+      'https://www.ruby-lang.org',
+      'https://ruby-doc.org'
+    ])
+
+    result = described_class.new(chat).execute(tool_call)
+
+    # Should return valid JSON
+    expect(result).to be_a(String)
+    json = json_object(result)
+    expect(json.message).to eq(
+      "Searched the web with query \"Ruby programming\" which returned 2 results."
+    )
+    expect(json.results).to be_a(Array)
+    expect(json.results.length).to be >= 1
+  end
+
+  it 'can be executed successfully with a query and custom num_results' do
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'search_web',
+        arguments: double(
+          query: 'Ruby programming',
+          num_results: 3
+        )
+      )
+    )
+
+    # Mock the search_web method to return a valid response
+    expect(chat).to receive(:search_web).with('Ruby programming', 3).and_return([
+      'https://www.ruby-lang.org'
+    ])
+
+    result = described_class.new(chat).execute(tool_call)
+
+    # Should return valid JSON
+    expect(result).to be_a(String)
+    json = json_object(result)
+    expect(json.message).to eq(
+      "Searched the web with query \"Ruby programming\" which returned 1 results."
+    )
+    expect(json.results).to be_a(Array)
+    expect(json.results.length).to eq 1
+  end
+
+  it 'can handle execution errors gracefully' do
+    tool_call = double(
+      'ToolCall',
+      function: double(
+        name: 'search_web',
+        arguments: double(
+          query: 'Ruby programming',
+          num_results: nil
+        )
+      )
+    )
+
+    # Mock the search_web method to raise an exception
+    expect(chat).to receive(:search_web).and_raise('Network error')
+
+    result = described_class.new(chat).execute(tool_call)
+
+    # Should return valid JSON even with errors
+    expect(result).to be_a(String)
+    json = json_object(result)
+    expect(json.error).to eq 'RuntimeError'
+    expect(json.message).to eq 'Network error'
+  end
+end

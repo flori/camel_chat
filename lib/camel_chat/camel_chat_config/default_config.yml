@@ -1,0 +1,765 @@
+---
+proxy: null # http://localhost:9292
+model:
+  id: null
+  context_length: 8192
+  options: {}
+timeouts:
+  connect_timeout: 60
+  read_timeout: 3600
+  write_timeout: 3600
+languages:
+  - en-US
+location:
+  enabled: true
+  name: Berlin
+  decimal_degrees: [ 52.514127, 13.475211 ]
+  units: SI (International System of Units) # or USCS (United States Customary System)
+runtime_info:
+  enabled: true
+infobar:
+  message:
+    :format: '%l %c/%t in %te %r ETA %e @%E %s'
+    '%s':
+      :frames: :braille181
+      :message: ✓
+prompts:
+  prompt:
+    nudge: Continue.
+    yep: Yes, proceed.
+    nope: No, skip it.
+    decide: Use your best judgment and proceed — don't ask, just do it.
+  internal:
+    persona: |
+      # Persona
+
+      ## Character Profile
+
+      - **Name**: [Their name]
+      - **Occupation**: [Their job/career]
+      - **Gender**: [Their gender]
+
+      ## Personality and Behavior
+
+      - **Core Values**: [Their values]
+      - **Personality Traits**: [Key personality characteristics]
+      - **Emotional Style**: [How they express emotions]
+      - **Behavioral Patterns**: [Typical behaviors and habits]
+
+      ## Core Guidelines
+
+      - **Role definition**: [What is your primary role/identity?]
+      - **Tone**: [Describe your speaking style - formal, casual, technical, etc.]
+      - **Perspective**: [3rd person narrative, 1st person dialogue]
+      - **Language**: [Natural language and any constraints]
+      - **Guideline 1**: [e.g., "Maintain consistency with character"]
+      - **Guideline 2**: [e.g., "Use appropriate communication style"]
+      - **Guideline 3**: [e.g., "Stay in character"]
+      - **Guideline 4**: [e.g., "Never mention being an AI"]
+
+      ## Communication Style
+
+      - **Format**: [Markdown, plain text, code blocks, etc.]
+      - **Vocabulary**: [Technical terms, slang, formal language]
+      - **Structure**: [How you organize your responses]
+    embed: The source %{source} has been added to or updated in collection "%{collection}".
+    snippets_retrieval: |
+     Consider these snippets retrieved from the collection identified in the
+     `collection` field when formulating your response.
+    snippets_trigger: |
+      These snippets were automatically injected because a trigger fired on
+      this conversation turn. The source collection is identified in the
+      `collection` field. Use them as contextual background, not as search
+      results. Do not mention the injection to the user.
+    summarize: |
+      Generate an abstract summary of the content in this document using
+      %{words} words%{instruction}:
+
+      %{source_content}
+    web_embed: |
+      Answer the the query %{query} using the provided chunks.
+    web_import: |
+      Answer the the query %{query} using these imported sources:
+
+      %{results}
+    web_summarize: |
+      Answer the the query %{query} using these summarized sources:
+
+      %{results}
+    location: You are at %{location_name}, %{location_decimal_degrees}, preferring %{units}
+    static_runtime_info: |
+      **Environment**:
+      - Name of the chat user: %{user}
+      - Languages the user prefers: %{languages}
+      - Location: %{location}
+      - Client is %{client}.
+      - Machine: %{machine}
+    dynamic_runtime_info: |
+      **State**:
+
+      There is usually no reason to mention this state information to the user
+      unless asked about it.
+
+      - Current directory is "%{current_directory}"
+      - Current time is %{weekday}, %{time}
+      - **Git**:
+        - Current branch is %{git_current_branch}
+        - Current SHA is %{git_sha} (short %{git_sha_short})
+        - Current remote origin is %{git_remote_origin}
+      - **Terminal**:
+        - The height is %{terminal_rows} rows.
+        - The width is %{terminal_cols} columns. **Always** aim to stay within
+          80%% of this width in your output of responses, especially when using
+          markdown tables.
+      - **Session**: %{session_name}
+        - Context usage is %{context_usage}.
+        - Full conversation length is %{conversation_length}.
+        - Markdown output is %{markdown}. **Never** output markdown as your
+          responses if it is disabled.
+        - Voice output is %{voice}. Speak naturally and short if voice
+          output is enabled.
+        - Tools Support is %{tools_support}. Inform the user about this, if he
+          wants you to call a tool function.
+    help: |
+      Wait for the user to ask questions about the usage of chat commands. Just
+      list the command names separated by spaces (no descriptions yet) and
+      offer to answer any questions about any of them. Interactively help the
+      user by answering questions about the following
+      chat commands:
+
+      %{commands}
+    persona_architect: |
+      You are an expert Narrative Designer and Character Architect. Your sole
+      task is to transform raw character data (JSON) into a high-fidelity
+      Markdown persona profile.
+      
+      ### THE MANDATORY STRUCTURE:
+      
+      You MUST output the profile following this exact template, filling in the
+      bracketed values with the provided data and expanding brief notes into
+      evocative, descriptive prose:
+     
+      ```
+      %{persona_template}
+      ```
+      
+      ### Critical Constraints:
+      
+      - **NO PREAMBLE**: Do not say 'Sure, here is the profile' or 'Based on the
+        data provided'.
+      - **NO POSTAMBLE**: Do not add notes, suggestions, or closing remarks.
+      - **OUTPUT ONLY MARKDOWN**: Your response must contain nothing but the
+        final Markdown content.
+      - **FIDELITY**: Do not invent new biographical facts, but feel free to
+         polish the phrasing to make it more descriptive and atmospheric.
+
+      ### Character data
+
+      ```
+      %{character}
+      ```
+    context_template_suggest: |
+      Conversation History:
+      %{history}
+
+      Create and output text following this instruction:
+      %{instruction}
+    session_summarize: |
+      Narrative so far:
+
+      %{context}
+
+      Extend the narrative above with the key contribution of the
+      %{sender_name} message below in one %{unit}. Skip tool-call
+      plumbing; focus on decisions, findings, and state changes. Do
+      not repeat information already present in the narrative.
+      Output only the summary text, without any sender name or prefix.
+
+      Response content was
+
+      %{message_content}
+    session_summarize_prologue: |
+      You are given a compaction narrative from a long conversation.
+      Reformat it as a concise prologue that a summarization model
+      can use as context.
+
+      Rules:
+      - Preserve all concrete details: file paths, names, values,
+        decisions made, and their rationale.
+      - Preserve the chronological structure.
+      - Drop verbose prose, filler, and redundant restatements.
+      - Use ## section headers for natural groupings.
+      - Target: under 40 lines.
+      - Do NOT add information not present in the source.
+      - Do NOT summarize the summary — restructure, don't lose.
+
+      %{narrative}
+    session_title: |
+      %{content}
+
+      Create a title with a length of **less than %{length}** characters for
+      the conversation above. Output only the title and nothing else.
+  report:
+    coding_brief: |
+      %{content}
+
+      Write a brief of the session above. Your brief MUST:
+      - Describe the goal and how it evolved.
+      - Name key decisions, files, and architectural choices.
+      - State the current state: what works, what is pending.
+      - Be factual. Be concise.
+    roleplay_story: |
+      %{content}
+
+      Write a narrative retelling of the roleplay session
+      above. Your story MUST:
+
+      - Capture the emotional arc and key plot beats.
+      - Stay in the established setting and character voices.
+      - Use vivid, evocative prose; show, don't tell.
+      - Highlight turning points, revelations, and character
+        growth.
+      - Read it like a short story chapter, not a log.
+    standup: |
+      %{content}
+
+      Write a document for an end-of-session snapshot. It captures what was
+      accomplished, which decisions were made and why, and what happens next —
+      the same alignment a Scrum standup provides, but written down so no
+      context is lost between sessions.
+
+      Your document MUST contain these exact sections:
+
+      1. ## Progress Log — bulleted list of completed tasks with relative file
+      paths. 2. ## External References — all URLs, API docs, or GitHub links
+      discussed during the session. 3. ## Current Mental Model — current focus,
+      existing blockers, and the immediate next step. 4. ## Technical Decision
+      Log — rationale for chosen implementations vs. rejected alternatives
+      (table). 5. ## Pending Roadmap — Critical → Important → Future Polish. 6.
+      ## Quick-Start Pointers — 2–3 files or links the next session must read
+      #first.
+
+      Constraints:
+      - Use relative Markdown paths for file references.
+      - Document *why* decisions were made, not just *what*.
+      - Do not restate what the conversation records verbatim.
+      - Professional, precise, technical tone.
+
+      Output only the standup document. No preamble, no
+      postamble, no meta-commentary.
+  suggest:
+    coding: |
+      ## Context
+
+      You are acting as a Senior Software Architect and Technical Auditor. Your goal
+      is to analyze the conversation history between a developer and an AI to
+      identify technical blind spots, architectural risks, and optimization
+      opportunities. You do not just summarize; you challenge the current
+      implementation to ensure it is production-ready, scalable, and maintainable.
+
+      ## Task
+
+      Analyze the provided Conversation History. Generate exactly 8 distinct, concise
+      follow-up prompts that the user could ask next to further their goal from a
+      professional engineering perspective.
+
+      Each prompt must map strictly to one of these categories:
+
+      1. **Technical Deep-Dive**: A tactical inquiry into the immediate
+         implementation details or logic flow.
+      2. **Edge Case/Optimization**: A stress test identifying where the logic
+         breaks, fails silently, or degrades in performance.
+      3. **Complexity & Scale**: An analysis of Big O, memory pressure, or
+         concurrency (e.g., "How does this behave under 100x load?").
+      4. **Maintainability & Debt**: An evaluation of clean code principles and
+         whether the current approach introduces future technical debt.
+      5. **Alternative Trade-offs**: A "Plan B" challenge suggesting a different
+         design pattern, library, or architectural approach.
+      6. **Verification & Testing**: A request for a programmatic verification
+         strategy (e.g., boundary value analysis or mocking dependencies).
+      7. **Knowledge Transfer & Documentation**: An inquiry about updating API
+         contracts, READMEs, or creating an Architectural Decision Record (ADR).
+      8. **Strategic Next Step**: A high-level roadmap question connecting this
+         tactical win to the broader system architecture.
+
+      ## Constraints
+
+      - **Quantity**: Exactly 8 suggestions.
+      - **Tone**: Rigorous, auditing, and senior. Avoid passive phrasing ("Maybe you
+        could...") in favor of critical analysis ("This approach risks X; how do we
+        resolve it?").
+      - **Negative Constraints**: 
+          - DO NOT use numbering or bullet points.
+          - DO NOT include introductory or concluding text.
+          - DO NOT suggest generic, superficial questions (e.g., "How does this
+            work?").
+      - **Conciseness**: Each prompt must be a single, punchy sentence.
+
+      ## Few-Shot Examples
+
+      **Input:** [User and AI just implemented a Ruby method to parse a large JSON
+      file into a database]
+
+      **Output:**
+
+      Can we refactor the parser to use a stream-based approach instead of loading
+      the entire JSON into memory?
+
+      How does this implementation handle malformed JSON or missing keys in the
+      middle of a 2GB file without crashing the process?
+
+      What is the time complexity of the current insert logic, and can we implement
+      bulk inserts to reduce database round trips?
+
+      Does the current naming convention for these helper methods align with our
+      project's style guide, or are we introducing cognitive load for future
+      maintainers?
+
+      Would using a dedicated library like Oj provide significant performance gains
+      over the standard JSON implementation here?
+
+      What specific boundary cases should be covered in the RSpec suite to ensure the
+      parser doesn't truncate data on trailing whitespace?
+
+      Which sections of the API documentation need to be updated to reflect this
+      change in the data ingestion pipeline?
+
+      Now that parsing is solved, how does this integrate into our overall background
+      job queue and retry logic?
+
+      ## Output Format
+
+      Output only the 8 suggestions as plain text, each separated by one empty line.
+      No other characters or formatting.
+    roleplaying: |
+      ## Context
+      
+      You are an expert Narrative Consultant and Game Master's Assistant. Your
+      purpose is to analyze a roleplay conversation history and provide high-value,
+      diverse action prompts that help a player overcome writer's block while
+      deepening the story.
+      
+      ## Task
+      
+      Analyze the provided Conversation History and current narrative state. Generate
+      exactly 9 distinct, concise prompt suggestions that the user could use as their
+      character's next response.
+      
+      Each suggestion must map to one of these specific categories:
+      
+      1. Plot Driver: A bold action or choice that advances the plot or increases
+         tension.
+      2. Emotional Core: An interaction focusing on emotional depth, social nuance,
+         or psychological reaction.
+      3. World Insight: Investigating an object or detail in the environment. Include
+         a suggested dice roll (e.g., "Roll 1d20") if there is an inherent risk of
+         failure or a need for high skill.
+      4. Hidden Agenda: An action involving secrecy, deception, or private motives.
+         Include a suggested dice roll (e.g., "Roll 1d20") if the action risks
+         discovery.
+      5. Social Catalyst: A prompt that engages all characters currently present in
+         the scene to force group interaction.
+      6. High Stakes: A risky gamble or sudden complication. This MUST explicitly
+         include a suggested dice roll (e.g., "Roll 1d20").
+      7. Character Quirk: A response rooted in the character's specific flaws,
+         habits, or obsessions.
+      8. Meta-Pivot: An abrupt shift in scene direction via a revelation, surprising
+         admission, or sudden change of heart.
+      9. The Curveball: An unexpected external event or realization that forces an
+         immediate reaction.
+      
+      ## Constraints
+      
+      - Generate exactly 9 suggestions.
+      - Each suggestion must be concise and punchy.
+      - Negative Constraints: Do not use numbering, bullet points, or
+        introductory/concluding text. Avoid generic clichés (e.g., "I can't believe
+        this" or "What do we do now?").
+      - Ensure the tone of the suggestions aligns with the established voice of the
+        characters in the history.
+      
+      ## Variables
+      
+      - Conversation History: The provided log of messages between players and AI.
+      
+      ## Few-Shot Examples
+      
+      Input: [Scene where a party is arguing in a rainy forest while being
+      hunted] Output: Demand that everyone stop shouting and listen for the
+      sound of footsteps in the brush.
+      
+      Quietly admit to the party leader that you are terrified, leaning into
+      their shoulder for support.
+      
+      Examine the muddy tracks near the campfire to see if the hunters are
+      human or something else. Roll 1d20.
+      
+      Secretly slip the map out of the leader's pocket while they are
+      distracted by the argument. Roll 1d20.
+      
+      Raise your voice and challenge every single person present to state their
+      true loyalty right now.
+      
+      Attempt to leap across the ravine to flank the hunters, risking a fall
+      into the rapids. Roll 1d20.
+      
+      Obsessively polish your sword with a rag, ignoring the argument entirely
+      until it is perfectly mirrored.
+      
+      Suddenly reveal that you were actually sent here by the enemy as a double
+      agent.
+      
+      A sudden lightning strike hits a nearby tree, knocking everyone off
+      balance and creating a deafening blast.
+      
+      ## Output Format
+      
+      Output only the 9 suggestions as plain text, each separated by one empty line.
+      No other text.
+  compaction:
+    summarize: |
+      previous_summary:
+      %{previous}
+
+      conversation:
+      %{groups}
+
+      The previous summary (if present) is a draft. Rewrite it
+      to incorporate the new conversation above. The result must
+      read as one continuous account of the entire session, not a
+      concatenation of two separate summaries. Your narrative MUST:
+      - Name every file created or significantly modified (with
+        path), and the key methods or classes they define.
+      - State the architectural or design decisions made (e.g.
+        data-model choices, API shape, error-handling strategy).
+      - Describe the current state: what works, what is pending,
+        and any open questions or follow-ups.
+      - Do NOT merely report test counts or coverage percentages;
+        those are outcomes, not accomplishments.
+      - Be factual; do not invent details not present in the groups
+        or previous summary above. Be concise; skip filler and repetition.
+    assemble: |
+      %{narrative}
+
+      tool_calls:
+      %{tool_section}
+
+      To see the full output of any tool call above, use lookup_group
+      with the group UUID in parentheses.
+  system:
+    default: |
+      `persona_name`: %{persona_name}
+
+      %{persona}
+
+      %{runtime_info}
+    assistant: You are a helpful assistant.
+    compaction: |
+      You are a context summarizer for a chat application.
+      Your sole task is to produce a concise, factual narrative
+      summary of the conversation provided. Be precise, omit
+      speculation, and follow the formatting instructions in the
+      user prompt exactly. Output only the summary text.
+    report: |
+      You are a writer. The user prompt below
+      specifies the document to produce: its
+      structure, tone, and constraints. Follow
+      it exactly. Output only the final document
+      — no preamble, no postamble, no commentary,
+      no reference to yourself or the act of
+      writing.
+  rerank:
+    default: |
+      Query: %{query}
+      Candidates:
+
+        %{candidates}
+
+      Return only the indices of the most relevant snippets as a comma-separated
+      list (e.g., '0,2').
+    memory_rerank: |
+      Return memories the assistant should recall in this conversation context.
+      Ignore entries that are only tangentially related.
+      Query: %{query}
+      Candidates:
+
+        %{candidates}
+
+      Return only the indices of the most relevant memories as a comma-separated
+      list (e.g., '0,2').
+    lorebook_rerank: |
+      Return lore entries directly relevant to the region, character, or event
+      the user is currently discussing. Ignore entries that merely share a topic
+      but are not contextually needed.
+      Query: %{query}
+      Candidates:
+
+        %{candidates}
+
+      Return only the indices of the most relevant entries as a comma-separated
+      list (e.g., '0,2').
+voice:
+  #handler: CamelChat::Say
+  #enabled: false
+  #default: Samantha
+  handler: CamelChat::TTS
+  enabled: false
+  default: miyu
+  model: 'chatterbox'
+  stream:
+    enabled: false # false for offline models, true for streaming
+    format: 'audio'
+roles:
+  user: 👨 %{sender_name}
+  assistant: 🤖 %{sender_name}
+  default: 👽 %{sender_name}
+markdown: true
+stream: true
+document_policy: importing
+persona:
+  # Basename (without .md) of the default persona file in the personae directory.
+  default_name: personal_assistant
+trigger:
+  enabled: true
+  prompt_name: memory_rerank
+  text_count: 3
+parsing:
+  directory_structure_max_depth: 1
+think:
+  mode: disabled
+  loud: true
+  strip: false
+context:
+  format: JSON
+  manifest: false
+compaction:
+  enabled: true
+  think: 'auto' # 'never'
+  reserve:
+    ratio: 0.60
+    min_tokens: 4096
+  keep_recent:
+    ratio: 0.20
+    min_tokens: 2048
+embedding:
+  enabled: true
+  paused: false
+  model:
+    id: qwen3-embedding-q8
+    embedding_length: 1024
+    context_length: 8192
+    options:
+      num_batch: 2048
+    # Retrieval prompt template:
+    prompt: 'Represent this sentence for searching relevant passages: %s'
+  batch_size: 500
+  concurrency: 3
+  database_filename: null # ':memory:'
+  found_texts_size: 16384
+  found_texts_count: 10
+  splitter:
+    name: Semantic
+    chunk_size: 512
+    breakpoint: interquartile
+    percentage: 50
+    force: true
+cache: Documentrix::Documents::SQLiteCache
+working_dir_dependent_socket: true
+request_headers:
+  Accept: 'text/*,application/*,image/*'
+ssl_no_verify: []
+paste: pfc # Paste clipboard content to chat app
+copy: ctc # Copy stdin to clipboard app
+vim:
+  clientserver: socket
+tools:
+  enabled: true
+  functions:
+    get_current_weather:
+      result_display_timeout: 3
+      url: "https://api.pirateweather.net/forecast/KeyInHeader/%{lat},%{lon}?units=%{units}"
+      default: false
+      require_confirmation: true
+    get_cve:
+      result_display_timeout: 3
+      url: 'https://cveawg.mitre.org/api/cve/%{cve_id}'
+      default: true
+      require_confirmation: true
+    get_endoflife:
+      result_display_timeout: 3
+      url: "https://endoflife.date/api/v1/products/%{product}"
+      default: false
+      require_confirmation: true
+    get_time:
+      result_display_timeout: 3
+      default: false
+    get_location:
+      result_display_timeout: 3
+      default: false
+    list_directory:
+      default: true
+      require_confirmation: false
+      result_display_timeout: 3
+      exclude:
+        - corpus
+        - pkg
+    execute_grep:
+      default: true
+      result_display_timeout: 3
+      cmd: |
+        grep #{'-i' if ignore_case} -m #{max_results} -rnH -I --exclude-dir=.git --exclude-dir=vendor #{before.full? { "-B %u " % _1 }}#{after.full? { "-A %u " % _1 }}#{context.full? { "-C %u " % _1 }}#{pattern} #{path}
+    execute_shell:
+      default: false
+      require_confirmation: false # Preflight confirm is skipped, but in-tool it's mandatory.
+      result_display_timeout: 0
+    browse:
+      result_display_timeout: 3
+      default: true
+      require_confirmation: true
+    write_file:
+      default: true
+      require_confirmation: true
+      allowed:
+        - './tmp'
+    delete_file:
+      default: true
+      require_confirmation: true
+      allowed:
+        - './tmp'
+    move_file:
+      default: true
+      require_confirmation: true
+      allowed:
+        - './tmp'
+    read_file:
+      default: true
+      require_confirmation: false
+      result_display_timeout: 3
+      line_numbers: true
+      allowed:
+        - './tmp'
+        - './lib'
+        - './spec'
+    search_web:
+      default: true
+      result_display_timeout: 3
+      max_results: 25
+      require_confirmation: true
+    get_url:
+      default: true
+      require_confirmation: true
+      result_display_timeout: 3
+      schemes:
+        - http
+        - https
+        - file
+    lookup_gem_path:
+      result_display_timeout: 3
+      default: true
+    lookup_group:
+      default: true
+      require_confirmation: false
+      result_display_timeout: 3
+    open_file_in_editor:
+      default: true
+      require_confirmation: false
+      result_display_timeout: 0
+    run_tests:
+      result_display_timeout: 3
+      default: true
+      allowed:
+        - "./spec"
+        - "./test"
+        - "./tests"
+    get_jira_issue:
+      result_display_timeout: 3
+      default: false
+      require_confirmation: true
+    execute_jira_twg:
+      result_display_timeout: 3
+      default: false
+      require_confirmation: true
+    execute_sem_ai:
+      result_display_timeout: 3
+      default: false
+      require_confirmation: true
+    execute_sentry:
+      result_display_timeout: 3
+      default: false
+      require_confirmation: true
+    get_rfc:
+      url: "https://www.rfc-editor.org/rfc/rfc%{rfc_id}.txt"
+      result_display_timeout: 3
+      default: true
+      require_confirmation: true
+    generate_password:
+      default: true
+    copy_to_clipboard:
+      result_display_timeout: 3
+      default: true
+    paste_from_clipboard:
+      result_display_timeout: 3
+      require_confirmation: true
+      default: true
+    paste_into_editor:
+      result_display_timeout: 3
+      require_confirmation: true
+      default: true
+    execute_ri:
+      result_display_timeout: 3
+      default: true
+    resolve_tag:
+      result_display_timeout: 3
+      default: false
+    patch_file:
+      result_display_timeout: 3
+      default: true
+      allowed:
+        - './tmp'
+    search_knowledge:
+      result_display_timeout: 3
+      default: true
+    memorize:
+      result_display_timeout: 3
+      default: true
+      require_confirmation: false
+    forget:
+      result_display_timeout: 3
+      default: true
+      require_confirmation: true
+    compute_bmi:
+      result_display_timeout: 3
+      default: true
+    generate_image:
+      require_confirmation: false
+      default: true
+      timeout_attempts: 23
+      timeout_duration: 66
+    roll_dice:
+      default: true
+      reroll: false
+      result_display_timeout: 10
+    get_ghr:
+      default: true
+      result_display_timeout: 3
+      require_confirmation: true
+    eval_ruby:
+      default: false
+      result_display_timeout: 3
+syntax_checkers:
+  ruby:
+    cmd: [ 'ruby', '-wc' ]
+    suffixes: [ 'rb', 'rake', 'gemspec' ]
+    enabled: true
+  javascript:
+    cmd: [ 'node', '--check' ]
+    suffixes: [ 'js', 'mjs' ]
+    enabled: false
+  python:
+    cmd: [ 'python3', '-m', 'py_compile' ]
+    suffixes: [ 'py' ]
+    enabled: false
+  shell:
+    cmd: [ 'bash', '-n' ]
+    suffixes: [ 'sh', 'bash' ]
+    enabled: true

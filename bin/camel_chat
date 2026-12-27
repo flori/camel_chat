@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+
+require 'camel_chat'
+
+exit CamelChat::Chat.new.start.to_i

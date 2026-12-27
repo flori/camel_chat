@@ -1,0 +1,16 @@
+.*.sw[pon]
+.AppleDouble
+.bundle
+.obsidian
+.starscope.db
+.yardoc
+/config/searxng/*
+Gemfile.lock
+corpus
+coverage
+cscope.out
+doc
+errors.lst
+pkg
+tags
+tmp/*
