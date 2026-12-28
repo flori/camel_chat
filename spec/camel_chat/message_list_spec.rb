@@ -462,15 +462,40 @@ describe CamelChat::MessageList do
 
     it "shows last N messages when N is larger than available messages" do
       expect(chat).to receive(:think_loud).and_return(double(on?: false))
-      expect(chat).to receive(:markdown).and_return(double(on?: false))
+      allow(chat).to receive(:markdown).and_return(double(on?: false))
       list = described_class.new(chat)
       list << CamelChat::Message.new(role: 'system', content: 'hello')
       list << CamelChat::Message.new(role: 'user', content: 'First message')
       list << CamelChat::Message.new(role: 'assistant', content: 'Second message')
 
-      expect(chat).to receive(:markdown).and_return(double(on?: true)).at_least(:once)
       expect(STDOUT).to receive(:puts).with(/Second message/)
-      expect(list.show_last(23)).to eq(list)
+      expect(list.show_last(23, all: true)).to eq(list)
+    end
+
+    it 'shows only assistant messages by default' do
+      list = described_class.new(chat)
+      list << CamelChat::Message.new(role: 'user', content: 'user_msg')
+      list << CamelChat::Message.new(role: 'tool', content: 'tool_msg')
+      list << CamelChat::Message.new(role: 'assistant', content: 'asst_msg')
+
+      expect(chat).to receive(:think_loud).and_return(double(on?: false)).at_least(:once)
+      expect(chat).to receive(:markdown).and_return(double(on?: false))
+      expect(STDOUT).to receive(:puts).with(/asst_msg/)
+      expect(STDOUT).not_to receive(:puts).with(/user_msg/)
+      expect(STDOUT).not_to receive(:puts).with(/tool_msg/)
+      expect(list.show_last(10)).to eq(list)
+    end
+
+    it 'shows all messages with all: true' do
+      list = described_class.new(chat)
+      list << CamelChat::Message.new(role: 'user', content: 'user_msg')
+      list << CamelChat::Message.new(role: 'assistant', content: 'asst_msg')
+
+      expect(chat).to receive(:think_loud).and_return(double(on?: false)).at_least(:once)
+      allow(chat).to receive(:markdown).and_return(double(on?: false))
+      # user_msg is excluded by default but included with all: true
+      expect(STDOUT).to receive(:puts).with(/user_msg/).at_least(:once)
+      expect(list.show_last(10, all: true)).to eq(list)
     end
   end
 
@@ -552,8 +577,9 @@ describe CamelChat::MessageList do
       expect(chat).to receive(:markdown).
         and_return(double(on?: true)).at_least(:once)
       expect(chat).to receive(:think_loud).and_return(double(on?: false)).at_least(:once)
+      list << CamelChat::Message.new(role: 'assistant', content: 'world')
       expect(STDOUT).to receive(:puts).
-        with("📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\nhello\n")
+        with("📨 \e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld\n")
       list.show_last
     end
 

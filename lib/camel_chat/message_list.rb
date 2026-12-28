@@ -461,23 +461,27 @@ class CamelChat::MessageList
     self
   end
 
-  # Displays the most recent messages that were not authored by the user.
+  # Displays the most recent assistant messages from the conversation history.
   #
   # This is particularly useful for quickly reviewing the assistant's last
-  # responses without having to scroll through the user's own input.
+  # responses without having to scroll through tool-call noise.
+  # With `all: true`, shows every message (user, assistant, tool).
   # Output is routed through the pager.
   #
-  # @param n [Integer, nil] The number of non-user messages to display.
+  # @param n [Integer, nil] The number of messages to display.
   #   Defaults to 1 if not specified.
   # @param pager [Boolean] whether to use a pager for output (default: true).
   # @param think_loud [Boolean] Whether to force show or suppress thinking content.
   #   Defaults to the global chat setting.
+  # @param all [Boolean] If true, show all messages including user and
+  #   tool roles (default: false, assistant-only).
   #
   # @return [CamelChat::MessageList, nil] self if messages were displayed,
   #   or nil if no valid messages were found to show.
-  def show_last(n = nil, pager: true, think_loud: @chat.think_loud.on?)
+  def show_last(n = nil, pager: true, think_loud: @chat.think_loud.on?,
+                all: false)
     n ||= 1
-    messages = @messages.reject { |message| message.role == 'user' }
+    messages = all ? @messages : @messages.select { _1.role == 'assistant' }
     n = n.clamp(0..messages.size)
     n <= 0 and return
     last_message_user_message = (last.content if last&.role == 'user')

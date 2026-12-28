@@ -183,7 +183,14 @@ module CamelChat::Dialog
   #   represents an option, and ':' indicates the option requires an argument.
   # @param opt [Object] The arguments to be parsed. This object is converted
   #   to a string, stripped of whitespace, and split into an array of strings.
-  # @return [Hash{String => Object}] A hash mapping option names to their values.
+  # @return [Hash{String => Object}] A hash mapping option names to their
+  #   values.
+  #
+  # @note Boolean flags are NOT returned as true/false. Following Tins::GO,
+  #   a present bare flag maps to the Integer count of occurrences (usually
+  #   1), and an absent one to false. Callers that need a real Boolean must
+  #   coerce, e.g. `!!opts[?a]`. Value flags (`'x:'`) map to their String
+  #   argument (an ArrayExtension if repeated), or nil/false when absent.
   def go_command(s, opt, defaults: {})
     Tins::GO.go(s, opt.to_s.strip.split(/\s+/), defaults:)
   end

@@ -282,15 +282,16 @@ module CamelChat::Commands
 
   command(
     name: :last,
-    regexp:  %r(^/last((?:\s+(?:-[dtsv]))*)(?:\s+(\d*))?$),
-    options: '[-d|-t|-s|n=1]',
+    regexp:  %r(^/last((?:\s+(?:-[adstv]))*)(?:\s+(\d*))?$),
+    options: '[-a|-d|-t|-s|n=1]',
     help: <<~EOT
       🔍 Show or speak last message(s)
-          Options: -d (direct), -t (show thinking),
-                   -s (hide thinking) -v (voice output)
+          Options: -a (all messages), -d (direct),
+                   -t (show thinking), -s (hide thinking),
+                   -v (voice output)
     EOT
   ) do |opts,number|
-    opts = go_command('dtsv', opts.to_s)
+    opts = go_command('adstv', opts.to_s)
     n    = number.to_i.clamp(1..)
     if opts[?v]
       messages.speak_last(n)
@@ -303,7 +304,7 @@ module CamelChat::Commands
         else
           self.think_loud.on?
         end
-      messages.show_last(n, think_loud:, pager: !opts[?d])
+      messages.show_last(n, think_loud:, pager: !opts[?d], all: !!opts[?a])
     end
     :next
   end
