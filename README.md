@@ -60,7 +60,6 @@ The following environment variables can be used to configure behavior:
 
 #### Engine
 - `CAMEL_URL` - Base URL for engine server (default: `http://localhost:9292`)
-- `CAMEL_HOST` - Base hostname for engine server (default: `localhost:9292`)
 - `CAMEL_EMBEDDING_URL` - Optional base URL for a dedicated engine server used exclusively for embedding operations. When set, the embedding model runs on this host while the chat model stays on `CAMEL_URL`. Falls back to `CAMEL_URL` when unset.
 - `CAMEL_SEARXNG_URL` - SearxNG search endpoint URL
 - `CAMEL_CHAT_TTS_URL` - Base URL for the [audio.cpp](https://github.com/0xshug0/audio.cpp) TTS server (default: `http://localhost:8880`)
@@ -114,6 +113,7 @@ The following environment variables can be used to configure behavior:
 - `EDITOR` - Default text editor
 - `BROWSER` - Default web browser
 - `DIFF_TOOL` - Tool for diff operations (default: `vimdiff`)
+- `FASTFETCH` - Path to fastfetch executable for system information (default: resolved via `which fastfetch`)
 - `DIFF_COMMAND` - Command to generate unified diffs (default: `diff -u --color=always`)
 - `KRAMDOWN_ANSI_CAMEL_CHAT_STYLES` - Custom ANSI styles for Markdown formatting
 - `KRAMDOWN_ANSI_STYLES` - Fallback ANSI styles configuration
@@ -147,9 +147,8 @@ Usage: camel_chat [OPTIONS]
   will open a chooser dialog.
 ```
 
-The base URL can be either set by the environment variable `CAMEL_URL` or it
-is derived from the environment variable `CAMEL_HOST`. The default model to
-connect can be configured in the environment variable `CAMEL_CHAT_MODEL`.
+The base URL is set by the environment variable `CAMEL_URL`.
+The default model to connect can be configured via `CAMEL_CHAT_MODEL`.
 
 The YAML config file is stored in `$XDG_CONFIG_HOME/camel_chat/config.yml` and
 you can use it for more complex settings.
