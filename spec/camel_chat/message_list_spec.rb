@@ -591,7 +591,7 @@ describe CamelChat::MessageList do
       expect(STDOUT).to receive(:puts).
         with(
           "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\nhello\n" \
-          "📨 \e[1m\e[38;5;172muser\e[0m\e[0m:\nworld\n"
+          "📨 \e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
         )
       list.list_conversation(all: true)
     end
@@ -609,7 +609,7 @@ describe CamelChat::MessageList do
         with(
           "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\n" \
           "💭\nI need to say something nice…\n\n💬\nhello\n" \
-          "📨 \e[1m\e[38;5;172muser\e[0m\e[0m:\nworld\n"
+          "📨 \e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
         )
       list.set_system_prompt nil
       list << CamelChat::Message.new(

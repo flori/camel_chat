@@ -512,6 +512,7 @@ voice:
 roles:
   user: 👨 %{sender_name}
   assistant: 🤖 %{sender_name}
+  tool: 🪛 %{sender_name}
   default: 👽 %{sender_name}
 markdown: true
 stream: true

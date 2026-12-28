@@ -22,9 +22,10 @@ module CamelChat::MessageFormat
   # @return [ Integer ] the color code corresponding to the role
   def role_color(message)
     case message.role
-    when 'user'      then 172
+    when 'user'      then 220
     when 'assistant' then 111
     when 'system'    then 213
+    when 'tool'      then 106
     else                  210
     end
   end
