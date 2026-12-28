@@ -137,8 +137,13 @@ describe CamelChat::Commands, protect_env: true do
 
   describe '/list' do
     it 'returns :next when input is "/list(?:\\s+(\\d*))? "' do
-      expect(chat.messages).to receive(:list_conversation).with(4, think_loud: true)
+      expect(chat.messages).to receive(:list_conversation).with(4, think_loud: true, all: false)
       expect(chat.handle_input("/list 2")).to eq :next
+    end
+
+    it 'passes all: true with /list -a' do
+      expect(chat.messages).to receive(:list_conversation).with(nil, think_loud: true, all: true)
+      expect(chat.handle_input("/list -a")).to eq :next
     end
   end
 

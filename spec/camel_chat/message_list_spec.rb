@@ -593,7 +593,7 @@ describe CamelChat::MessageList do
           "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\nhello\n" \
           "📨 \e[1m\e[38;5;172muser\e[0m\e[0m:\nworld\n"
         )
-      list.list_conversation
+      list.list_conversation(all: true)
     end
 
     it 'can list conversations with thinking' do
@@ -617,7 +617,7 @@ describe CamelChat::MessageList do
         thinking: 'I need to say something nice…'
       )
       list << CamelChat::Message.new(role: 'user', content: 'world')
-      list.list_conversation
+      list.list_conversation(all: true)
     end
   end
 
@@ -631,7 +631,7 @@ describe CamelChat::MessageList do
       expect(chat).to receive(:markdown).
         and_return(double(on?: true)).at_least(:once)
       expect(chat).to receive(:think_loud).and_return(double(on?: false)).at_least(:once)
-      list << CamelChat::Message.new(role: 'user', content: 'world')
+      list << CamelChat::Message.new(role: 'assistant', content: 'world')
       list.list_conversation
     end
   end

@@ -427,21 +427,25 @@ class CamelChat::MessageList
     self
   end
 
-  # Displays the most recent messages from the conversation history.
+  # Displays the most recent assistant messages from the conversation history.
   #
   # This method prints a specified number of trailing messages to the console
-  # using the pager for better readability. Tool messages are automatically
-  # excluded from the output. If no count is provided, the entire
-  # conversation is displayed.
+  # using the pager for better readability. By default only assistant messages
+  # are shown, keeping tool-call and user noise out of the way. With
+  # `all: true`, every message (user, assistant, tool) is displayed. If no
+  # count is provided, the entire conversation is shown.
   #
   # @param last [Integer, nil] The number of recent messages to display.
   #   Defaults to the total size of the messages list if nil.
   # @param think_loud [Boolean] Whether to force show or suppress thinking content.
   #   Defaults to the global chat setting.
+  # @param all [Boolean] If true, show all messages including user and
+  #   tool roles (default: false, assistant-only).
   #
   # @return [CamelChat::MessageList] self, allowing for method chaining.
-  def list_conversation(last = nil, think_loud: @chat.think_loud.on?)
-    messages = @messages.reject(&:tool?)
+  def list_conversation(last = nil, think_loud: @chat.think_loud.on?,
+                        all: false)
+    messages = all ? @messages : @messages.select { _1.role == 'assistant' }
     last = (last || messages.size).clamp(0, messages.size)
     messages = messages[-last..-1].to_ary
     use_pager do |output|

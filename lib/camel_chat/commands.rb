@@ -260,14 +260,15 @@ module CamelChat::Commands
 
   command(
     name: :list,
-    regexp: %r(^/list((?:\s+(?:-[ts]))*)(?:\s+(\d*))?$),
-    options: '[-t|-s|n=1]',
+    regexp: %r(^/list((?:\s+(?:-[ast]))*)(?:\s+(\d*))?$),
+    options: '[-a|-t|-s|n=1]',
     help: <<~EOT
       📜 List conversation history
-         Options: -t (show thinking), -s (hide)
+         Options: -a (all messages), -t (show thinking),
+                  -s (hide thinking)
     EOT
   ) do |opts,number|
-    opts = go_command('ts', opts.to_s)
+    opts = go_command('ats', opts.to_s)
     n    = 2 * number.to_i if number
     think_loud = if opts[?t]
                    true
@@ -276,7 +277,7 @@ module CamelChat::Commands
                  else
                    self.think_loud.on?
                  end
-    messages.list_conversation(n, think_loud:)
+    messages.list_conversation(n, think_loud:, all: !!opts[?a])
     :next
   end
 
