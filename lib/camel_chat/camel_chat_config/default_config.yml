@@ -515,7 +515,7 @@ roles:
   default: 👽 %{sender_name}
 markdown: true
 stream: true
-document_policy: importing
+document_policy: ignoring
 persona:
   # Basename (without .md) of the default persona file in the personae directory.
   default_name: personal_assistant
@@ -528,9 +528,9 @@ parsing:
 think:
   mode: disabled
   loud: true
-  strip: false
+  strip: true
 context:
-  format: JSON
+  format: TOON
   manifest: false
 compaction:
   enabled: true

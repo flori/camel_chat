@@ -62,6 +62,10 @@ describe CamelChat::InputContent do
   end
 
   describe '#context_spook' do
+    before do
+      allow(chat).to receive(:context_format).and_return double(selected: 'JSON')
+    end
+
     it 'can collect context with patterns' do
       # Test with specific patterns
       patterns = ['spec/assets/example.rb']

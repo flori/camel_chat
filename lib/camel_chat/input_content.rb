@@ -101,7 +101,7 @@ module CamelChat::InputContent
   #   context_spook(nil)
   def context_spook(patterns, all: false, manifest: nil)
     manifest = manifest.nil? ? context_manifest.on? : manifest
-    format   = @context_format.selected
+    format   = context_format.selected
     myself   = self
     if patterns
       count = 0
