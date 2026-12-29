@@ -320,7 +320,25 @@ describe CamelChat::ModelHandling do
     end
   end
 
+  describe '#show_model_metadata' do
+    before do
+      allow(chat).to receive(:confirm?)
+      CamelChat::Database::Models::Model.find_or_create_by_engine_id(
+        engine_id: 'showme', name: 'Show Me',
+        capabilities: %w[ tools thinking ], modalities: %w[ text ],
+        thinking: %w[ low high ]
+      )
+    end
 
+    it 'displays the record via puts' do
+      expect($stdout).to receive(:puts).at_least(:once)
+      chat.show_model_metadata('showme')
+    end
+
+    it 'warns when the model has no record' do
+      expect(chat.show_model_metadata('nope')).to be_nil
+    end
+  end
   describe '#upsert_model_record' do
     it 'stores the engine base URL without query params or creds' do
       model_data = chat.engine.models.data.first

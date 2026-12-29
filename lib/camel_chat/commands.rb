@@ -555,13 +555,14 @@ module CamelChat::Commands
 
   command(
     name: :model,
-    regexp: %r(^/model(?:\s+(change|edit|options(?: copy| delete| export| import)?|options from session|options to session))?((?:\s+(?:-m|-r|-p\s+[\S]+))*)$),
-    complete: [ 'model', %w[ change edit options options\ copy options\ delete options\ export options\ import options\ from\ session options\ to\ session ] ],
+    regexp: %r(^/model(?:\s+(change|edit|info|options(?: copy| delete| export| import)?|options from session|options to session))?((?:\s+(?:-m|-r|-p\s+[\S]+))*)$),
+    complete: [ 'model', %w[ change edit info options options\ copy options\ delete options\ export options\ import options\ from\ session options\ to\ session ] ],
     options: '[-m|-r|-p pattern]',
     help: <<~EOT
       🤖 Manage AI models & profiles:
          - change: Switch active model (-r to refresh)
          - edit: Open model metadata in $EDITOR (-m choose, -r re-sync)
+         - info: Show model metadata (-m choose)
          - options: Edit saved profile config
          - options copy: Copy profile from another model
          - options delete: Delete a saved profile
@@ -586,7 +587,7 @@ module CamelChat::Commands
       next :next
     end
     opts    = go_command('mp:r', opts)
-    model   = opts[?m] && subcommand != 'edit' ? choose_model('', @model) : @model
+    model   = opts[?m] && !%w[ edit info ].include?(subcommand) ? choose_model('', @model) : @model
     case subcommand
     when 'options'
       profile = choose_profile_for_model(model, allow_new: true) or next :next
@@ -594,6 +595,9 @@ module CamelChat::Commands
     when 'edit'
       model = opts[?m] ? choose_editable_model : model
       edit_model_metadata(model, refresh: !!opts[?r])
+    when 'info'
+      model = opts[?m] ? choose_editable_model : model
+      show_model_metadata(model)
     when 'options copy'
       copy_model_options_profile(model)
     when 'options delete'

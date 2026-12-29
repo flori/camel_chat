@@ -310,6 +310,17 @@ describe CamelChat::Commands, protect_env: true do
       expect(chat).to receive(:edit_model_metadata).with(nil, refresh: true)
       expect(chat.handle_input("/model edit -r")).to eq :next
     end
+
+    it 'returns :next and shows the active model metadata' do
+      expect(chat).to receive(:show_model_metadata).with(nil)
+      expect(chat.handle_input("/model info")).to eq :next
+    end
+
+    it 'delegates to choose_editable_model with -m for info' do
+      expect(chat).to receive(:choose_editable_model).and_return 'qwen3-embedding-q8'
+      expect(chat).to receive(:show_model_metadata).with('qwen3-embedding-q8')
+      expect(chat.handle_input("/model info -m")).to eq :next
+    end
   end
 
   describe '/session model options change' do

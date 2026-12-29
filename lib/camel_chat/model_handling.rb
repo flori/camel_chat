@@ -230,6 +230,45 @@ module CamelChat::ModelHandling
     choose_entry(entries, prompt: 'Which model record shall we edit? %s')&.value
   end
 
+  # Displays the stored metadata record for the given model.
+  # Reads from the database, so non-active models are inspectable.
+  #
+  # @param model_name [String, nil] the model to inspect (default: @model)
+  def show_model_metadata(model_name = nil)
+    model_name ||= @model
+    return unless model_name
+
+    record = models::Model.where(engine_id: model_name).first
+    unless record
+      feedback("Model #{model_name.inspect} has no known record.",
+               type: :warn, timeout: 3)
+      return
+    end
+
+    payload = {
+      engine_id:      record.engine_id,
+      name:           record.name || record.engine_id,
+      engine_url:     record.engine_url_prefix,
+      capabilities:   record.capabilities,
+      modalities:     record.modalities,
+      thinking:       record.thinking,
+      context_length: record.context_length.full? { format_tokens(_1) } || 'n/a',
+      created_at:     record.created_at&.iso8601,
+      updated_at:     record.updated_at&.iso8601
+    }
+
+    puts
+    puts magenta { "🧠 Model record: #{payload[:name]}" }
+    puts dark { '─' * 50 }
+    payload.each do |key, value|
+      next if value.nil? || value == []
+      label = key.to_s.tr('_', ' ').upcase.ljust(16)
+      puts "  #{yellow { label }} #{value}"
+    end
+    puts dark { '─' * 50 }
+    nil
+  end
+
   # Presents the current session's model options to the user for editing.
   #
   # @return [self] the instance of the module
