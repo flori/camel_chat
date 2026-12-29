@@ -139,22 +139,30 @@ module CamelChat::ModelHandling
 
   # Opens the model metadata record for the given model in $EDITOR.
   # The user can adjust capabilities, modalities, thinking levels,
-  # display name, and context length. With `-r`, the record is
-  # re-synced from the live engine before editing.
+  # display name, and context length. The record is loaded from the
+  # database, so non-active models (e.g. embedding models) can be edited
+  # even when they are not loaded on the live engine. With `-r`, the
+  # record is re-synced from the live engine before editing.
   #
   # @param model_name [String, nil] the model to edit (default: @model)
   # @param refresh [Boolean] re-query the server before editing
   def edit_model_metadata(model_name = nil, refresh: false)
     model_name ||= @model
+    return unless model_name
+
+    record   = models::Model.where(engine_id: model_name).first
     model_data = engine&.models&.data&.find { _1.id == model_name }
-    unless model_data
-      feedback("Model #{model_name.inspect} not found on engine.", type: :warn, timeout: 3)
+
+    # Seed from the engine if we know this model but have no record yet.
+    record = upsert_model_record(model_data, engine:) if model_data
+
+    unless record
+      feedback("Model #{model_name.inspect} has no known record.",
+               type: :warn, timeout: 3)
       return
     end
 
-    record = upsert_model_record(model_data, engine:)
-
-    if refresh
+    if refresh && model_data && engine
       capabilities, thinking, modalities =
         engine_model_capabilities(model_data, engine:)
       record.update(
@@ -196,6 +204,30 @@ module CamelChat::ModelHandling
     model_name == @model and @model_metadata = record.to_metadata
     log(:info, "Model metadata edited", data: { model: model_name })
     nil
+  end
+
+  # Chooses a model to edit from the database records. Every model ever seen
+  # is persisted there, so embedding and other non-active models are
+  # selectable even when they are not loaded on the live engine.
+  #
+  # @param cli_model [String] a model id, a `?regex` selector, or empty
+  # @return [String, nil] the chosen engine_id, or nil on cancel
+  def choose_editable_model(cli_model = '')
+    records = models::Model.order(:engine_id).all
+    if cli_model =~ /\A\?(.*)\z/
+      pattern = Regexp.new($1)
+      records = records.select { _1.engine_id =~ pattern }
+    elsif cli_model != ''
+      records = records.select { _1.engine_id == cli_model }
+    end
+    return if records.empty?
+    return records.first.engine_id if records.size == 1
+    entries = records.map { |r|
+      model_with_favourite(
+        Struct.new(:id, :name).new(r.engine_id, r.name), favourited: false
+      )
+    }
+    choose_entry(entries, prompt: 'Which model record shall we edit? %s')&.value
   end
 
   # Presents the current session's model options to the user for editing.

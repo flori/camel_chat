@@ -294,6 +294,22 @@ describe CamelChat::Commands, protect_env: true do
       expect(chat).to receive(:import_model_options).with(filename)
       expect(chat.handle_input("/model options import -p /foo/**/*.json")).to eq :next
     end
+
+    it 'returns :next and edits the active model metadata' do
+      expect(chat).to receive(:edit_model_metadata).with(nil, refresh: false)
+      expect(chat.handle_input("/model edit")).to eq :next
+    end
+
+    it 'delegates to choose_editable_model with -m' do
+      expect(chat).to receive(:choose_editable_model).and_return 'qwen3-embedding-q8'
+      expect(chat).to receive(:edit_model_metadata).with('qwen3-embedding-q8', refresh: false)
+      expect(chat.handle_input("/model edit -m")).to eq :next
+    end
+
+    it 'passes refresh: true with -r' do
+      expect(chat).to receive(:edit_model_metadata).with(nil, refresh: true)
+      expect(chat.handle_input("/model edit -r")).to eq :next
+    end
   end
 
   describe '/session model options change' do

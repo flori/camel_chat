@@ -561,7 +561,7 @@ module CamelChat::Commands
     help: <<~EOT
       🤖 Manage AI models & profiles:
          - change: Switch active model (-r to refresh)
-         - edit: Open model metadata in $EDITOR (-r re-query first)
+         - edit: Open model metadata in $EDITOR (-m choose, -r re-sync)
          - options: Edit saved profile config
          - options copy: Copy profile from another model
          - options delete: Delete a saved profile
@@ -569,7 +569,7 @@ module CamelChat::Commands
          - options import: Selectively import profiles from JSON
          - options from session: Save live → Saved
          - options to session: Apply Saved → Live
-           -m interactively choose a model
+           -m interactively choose a model (edit: any known record)
            -p PATTERN narrow file search for import
     EOT
   ) do |subcommand, opts|
@@ -586,13 +586,14 @@ module CamelChat::Commands
       next :next
     end
     opts    = go_command('mp:r', opts)
-    model   = opts[?m] ? choose_model('', @model) : @model
+    model   = opts[?m] && subcommand != 'edit' ? choose_model('', @model) : @model
     case subcommand
     when 'options'
       profile = choose_profile_for_model(model, allow_new: true) or next :next
       edit_model_options(model, profile:)
     when 'edit'
-      edit_model_metadata(model, refresh: opts[?r])
+      model = opts[?m] ? choose_editable_model : model
+      edit_model_metadata(model, refresh: !!opts[?r])
     when 'options copy'
       copy_model_options_profile(model)
     when 'options delete'

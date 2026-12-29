@@ -254,8 +254,15 @@ describe CamelChat::ModelHandling do
       allow(chat).to receive(:confirm?)
     end
 
-    it 'warns when the model is missing from the engine' do
+    it 'warns when the model has no record and is not on the engine' do
       expect(chat.edit_model_metadata('nixda')).to be_nil
+    end
+
+    it 'seeds a live model that has no record yet' do
+      expect(chat).to receive(:edit_text).and_return(nil)
+      expect(chat.edit_model_metadata('qwen3-embedding-q8')).to be_nil
+      expect(CamelChat::Database::Models::Model
+        .where(engine_id: 'qwen3-embedding-q8').first).not_to be_nil
     end
 
     it 're-syncs from the engine when refresh is set' do
@@ -283,6 +290,36 @@ describe CamelChat::ModelHandling do
       expect { chat.edit_model_metadata('qwen4-35b-iq3') }.not_to raise_error
     end
   end
+
+  describe '#choose_editable_model' do
+    before do
+      ['dommymommy-12b-q8', 'qwen3-embedding-q8'].each do |id|
+        CamelChat::Database::Models::Model.find_or_create_by_engine_id(
+          engine_id: id, name: id
+        )
+      end
+    end
+
+    it 'returns the id for an exact match' do
+      expect(chat.choose_editable_model('qwen3-embedding-q8'))
+        .to eq 'qwen3-embedding-q8'
+    end
+
+    it 'returns nil when no record matches' do
+      expect(chat.choose_editable_model('does-not-exist')).to be_nil
+    end
+
+    it 'narrowing to a single record returns it directly' do
+      expect(chat.choose_editable_model('?dommymommy')).to eq 'dommymommy-12b-q8'
+    end
+
+    it 'prompts for a choice when multiple records match' do
+      wrapper = SearchUI::Wrapper.new('qwen3-embedding-q8', display: 'x')
+      expect(chat).to receive(:choose_entry).and_return wrapper
+      expect(chat.choose_editable_model).to eq 'qwen3-embedding-q8'
+    end
+  end
+
 
   describe '#upsert_model_record' do
     it 'stores the engine base URL without query params or creds' do
@@ -396,7 +433,7 @@ describe CamelChat::ModelHandling do
       chat.delete_model_options_profile('mistral')
       expect(
         CamelChat::Database::Models::ModelOptions
-          .where(model_name: 'mistral', profile: 'coding').count
+        .where(model_name: 'mistral', profile: 'coding').count
       ).to eq 0
     end
   end
