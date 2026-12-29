@@ -34,7 +34,7 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency("json".freeze, [">= 2.0".freeze, "< 4".freeze])
   s.add_runtime_dependency("json-generic_object".freeze, [">= 0.2.0".freeze])
   s.add_runtime_dependency("excon".freeze, ["~> 1.0".freeze])
-  s.add_runtime_dependency("camel".freeze, [">= 0.1".freeze])
+  s.add_runtime_dependency("camel".freeze, [">= 0.2".freeze])
   s.add_runtime_dependency("documentrix".freeze, [">= 1.0.1".freeze])
   s.add_runtime_dependency("unix_socks".freeze, [">= 0.4".freeze])
   s.add_runtime_dependency("rss".freeze, ["~> 0.3".freeze])
