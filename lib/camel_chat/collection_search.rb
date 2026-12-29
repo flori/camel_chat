@@ -22,10 +22,10 @@ module CamelChat::CollectionSearch
     query,
     tags: nil, text_size: nil, text_count: nil, min_similarity: nil
   )
+    effective_query  = guard_query_length(query)
     tags = Documentrix::Utils::Tags.new(
       tags, valid_tag: /\A#*([-\w.\]\[]+)/
     )
-    effective_query  = guard_query_length(query)
     embedding_prompt = config.embedding.model.prompt?
     log(
       :info, 'Embedding search request',
