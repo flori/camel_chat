@@ -292,11 +292,11 @@ describe CamelChat::Information do
 
     it 'prints embedding model options when present' do
       exposed = chat.expose
-      exposed.instance_variable_set(:@embedding_model_options, { 'num_batch' => 2048 })
+      exposed.instance_variable_set(:@embedding_model_options, { 'dimensions' => 1024 })
       out = StringIO.new
       exposed.info_rag(output: out)
       expect(out.string).to include('Options:')
-      expect(out.string).to include('num_batch')
+      expect(out.string).to include('dimensions')
     end
 
     it 'only prints switch and policy when embedding is off' do

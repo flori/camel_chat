@@ -612,13 +612,13 @@ class CamelChat::Chat
   def setup_documents
     if embedding.on?
       @embedding_model         = config.embedding.model.id
-      @embedding_model_options = Camel::Options[config.embedding.model.options]
+      @embedding_model_options = config.embedding.model.options.to_h
       ensure_model_present(@embedding_model, engine: embedding_engine)
       collection = initial_collection
       @documents = Documentrix::Documents.new(
         client:            embedding_engine,
         model:             @embedding_model,
-        model_options:     config.embedding.model.options,
+        model_options:     @embedding_model_options,
         embedding_length:  config.embedding.model.embedding_length,
         database_filename: config.embedding.database_filename || @camel_chat_config.database_path,
         collection:        ,

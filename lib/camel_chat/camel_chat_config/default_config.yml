@@ -549,8 +549,7 @@ embedding:
     id: qwen3-embedding-q8
     embedding_length: 1024
     context_length: 8192
-    options:
-      num_batch: 2048
+    options: {}
     # Retrieval prompt template:
     prompt: 'Represent this sentence for searching relevant passages: %s'
   batch_size: 500
