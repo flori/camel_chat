@@ -548,7 +548,11 @@ embedding:
   model:
     id: qwen3-embedding-q8
     embedding_length: 1024
-    context_length: 8192
+    context_length: 32768
+    # Fraction of the context window the search query may consume. The
+    # remaining headroom absorbs the crude token estimator's drift on
+    # token-dense content (code, stack traces). 0.9 = keep a 10 % margin.
+    context_margin_ratio: 0.9
     options: {}
     # Retrieval prompt template:
     prompt: 'Represent this sentence for searching relevant passages: %s'
