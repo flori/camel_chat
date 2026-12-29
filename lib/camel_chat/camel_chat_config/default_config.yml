@@ -25,7 +25,7 @@ infobar:
       :message: ✓
 prompts:
   prompt:
-    nudge: Continue.
+    continue: Continue.
     yep: Yes, proceed.
     nope: No, skip it.
     decide: Use your best judgment and proceed — don't ask, just do it.
