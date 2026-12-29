@@ -422,16 +422,18 @@ class CamelChat::Chat
       type         = :terminal_input
       input_prompt = bold { color(172) { message_type(@images) + " user" } } + bold { "> " }
       begin
-        tools_were_called = tool_call_processor.drain { |index, tool_name, content|
+        tools_were_called = tool_call_processor.drain do
+          |index, tool_name, content, tool_call_id|
           messages << CamelChat::Message.new(
-            role:        'tool',
-            sender_name: tool_name,
-            tool_name:   ,
-            content:     ,
-            images:      @images.dup,
+            role:         'tool',
+            sender_name:  tool_name,
+            tool_name:    ,
+            tool_call_id: ,
+            content:      ,
+            images:       @images.dup,
             group_uuid:
           )
-        }
+        end
         tools_were_called and type = :tool_input
         unless tools_were_called
           begin

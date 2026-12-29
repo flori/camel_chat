@@ -51,7 +51,8 @@ describe CamelChat::ToolCallProcessor do
 
   describe '#handle' do
     let :tool_call do
-      double('tool_call', function: double('function', name: 'roll_dice'))
+      double('tool_call', id: 'call_1',
+                             function: double('function', name: 'roll_dice'))
     end
 
     let :message do
@@ -77,13 +78,16 @@ describe CamelChat::ToolCallProcessor do
 
     context 'when tools require confirmation' do
       let :tool_call_a do
-        double('tool_call', function: double('function', name: 'tool_a'))
+        double('tool_call', id: 'call_a',
+                                function: double('function', name: 'tool_a'))
       end
       let :tool_call_b do
-        double('tool_call', function: double('function', name: 'tool_b'))
+        double('tool_call', id: 'call_b',
+                                function: double('function', name: 'tool_b'))
       end
       let :tool_call_c do
-        double('tool_call', function: double('function', name: 'tool_c'))
+        double('tool_call', id: 'call_c',
+                                function: double('function', name: 'tool_c'))
       end
       let :message do
         double('message',
@@ -158,7 +162,7 @@ describe CamelChat::ToolCallProcessor do
 
         # Second turn: a single confirmed call proves the flag was
         # reset (a stale deny-all would have auto-denied it instead)
-        single_call = double('tool_call',
+        single_call = double('tool_call', id: 'call_a',
                              function: double('function', name: 'tool_a'))
         single_msg  = double('message',
                              ask_and_send: true, tool_calls: [single_call])

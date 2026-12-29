@@ -24,6 +24,7 @@ class CamelChat::ToolCallProcessor
     super(output:)
     @chat     = chat
     @results  = Hash.new { |h, name| h[name] = [] }
+    @tool_call_ids = Hash.new { |h, name| h[name] = [] }
     @deny_all = false
   end
 
@@ -43,6 +44,7 @@ class CamelChat::ToolCallProcessor
           message: 'Tool support is disabled. ' \
                    'Ask the user to re-enable with `/tools on`.'
         )
+        @tool_call_ids[name] << tool_call.id
         chat.log(:warn, 'Tool call ignored: tools disabled',
                  data: { tool: name })
       end
@@ -119,6 +121,7 @@ class CamelChat::ToolCallProcessor
       end
 
       @results[name] << result
+      @tool_call_ids[name] << tool_call.id
       data    = nil
       message = begin
                   data = JSON.parse(result)
@@ -170,22 +173,25 @@ class CamelChat::ToolCallProcessor
   # (drain is called once per turn, so the flag never leaks across
   # turns).
   #
-  # @yield [index, tool_name, content] each result entry
+  # @yield [index, tool_name, content, tool_call_id] each result entry
   # @return [true, false] whether any results were present
   def drain(&block)
     @results.each do |tool_name, results|
-      results.each_with_index { |content, index|
-        block.(index, tool_name, content)
-      }
+      ids = @tool_call_ids[tool_name]
+      results.each_with_index do |content, index|
+        block.(index, tool_name, content, ids&.at(index))
+      end
     end.present?
   ensure
     @results.clear
+    @tool_call_ids.clear
     @deny_all = false
   end
 
   # Clears all accumulated results without yielding them.
   def clear!
     @results.clear
+    @tool_call_ids.clear
   end
 
   private
