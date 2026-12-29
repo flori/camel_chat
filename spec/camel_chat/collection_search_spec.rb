@@ -22,36 +22,117 @@ describe CamelChat::CollectionSearch do
       allow(chat).to receive(:log)
     end
 
-    def config_with_context(ctx)
-      double('Config', embedding: double(
-        'Emb', model: double('Model', context_length: ctx)
-      ))
-    end
-
-    it 'returns the query unchanged when no context length is set' do
-      allow(chat).to receive(:config).and_return(config_with_context(nil))
+    it 'returns the query unchanged when the context window is unknown' do
+      allow(chat).to receive(:embedding_context_length).and_return(nil)
       expect(CamelChat::TokenEstimator).not_to receive(:estimate)
       expect(chat.guard_query_length('hello')).to eq 'hello'
     end
 
-    it 'returns the query unchanged when tokens fit the context' do
-      allow(chat).to receive(:config).and_return(config_with_context(ctx))
+    it 'returns the query unchanged when tokens fit the 90% budget' do
+      allow(chat).to receive(:embedding_context_length).and_return(ctx)
       allow(CamelChat::TokenEstimator).to receive(:estimate)
-        .and_return(double('Estimate', tokens: ctx))
+        .and_return(double('Estimate', tokens: 45))
       expect(chat.guard_query_length('hello there')).to eq 'hello there'
       expect(chat).not_to have_received(:log)
     end
 
-    it 'truncates proportionally and warns when tokens exceed context' do
-      allow(chat).to receive(:config).and_return(config_with_context(ctx))
+    it 'truncates proportionally to 90% of the window and warns' do
+      allow(chat).to receive(:embedding_context_length).and_return(ctx)
       allow(CamelChat::TokenEstimator).to receive(:estimate)
         .and_return(double('Estimate', tokens: 100))
       query = 'x' * 100
-      expect(chat.guard_query_length(query)).to eq 'x' * 50
+      expect(chat.guard_query_length(query)).to eq 'x' * 45
       expect(chat).to have_received(:log).with(
         :warn, 'Query exceeds embedding context, truncating',
-        data: hash_including(query_tokens: 100, ctx: 50, max_chars: 50)
+        data: hash_including(query_tokens: 100, budget: 45, max_chars: 45)
       )
+    end
+  end
+
+  describe '#embedding_context_length' do
+    let(:db_model) { CamelChat::Database::Models::Model }
+
+    def embedding_config(ctx)
+      double('Config', embedding: double(
+        'Emb', model: double('Model', id: 'emb-model', context_length: ctx)
+      ))
+    end
+
+    it 'prefers the context_length seeded into the models table' do
+      allow(chat).to receive(:config).and_return(embedding_config(8192))
+      allow(db_model).to receive(:where).with(engine_id: 'emb-model')
+        .and_return(double('Rel', first: double('Rec', context_length: 32_768)))
+      expect(chat.embedding_context_length).to eq 32_768
+    end
+
+    it 'falls back to config when no model record exists' do
+      allow(chat).to receive(:config).and_return(embedding_config(8192))
+      allow(db_model).to receive(:where).with(engine_id: 'emb-model')
+        .and_return(double('Rel', first: nil))
+      expect(chat.embedding_context_length).to eq 8192
+    end
+
+    it 'falls back to config when the record context_length is nil' do
+      allow(chat).to receive(:config).and_return(embedding_config(8192))
+      allow(db_model).to receive(:where).with(engine_id: 'emb-model')
+        .and_return(double('Rel', first: double('Rec', context_length: nil)))
+      expect(chat.embedding_context_length).to eq 8192
+    end
+  end
+
+  describe '#find_document_records (context-overflow retry)' do
+    let(:docs) { double('Documents') }
+    let(:records) { [record(text: 'hit')] }
+
+    before do
+      allow(chat).to receive(:log)
+      allow(chat).to receive(:redact_password).and_return('http://emb')
+      allow(chat).to receive(:collection).and_return('memory-miyu')
+      allow(chat).to receive(:guard_query_length).and_return('q')
+      allow(chat).to receive(:context_margin).and_return(0.9)
+      allow(chat).to receive(:embedding_engine)
+        .and_return(double('Eng', base_url: 'http://emb'))
+      allow(chat).to receive(:config).and_return(
+        double('Config', embedding: double(
+          'Emb', model: double('Model', to_h: {}, prompt?: nil)
+        ))
+      )
+      chat.instance_variable_set(:@documents, docs)
+    end
+
+    it 'retries once with a smaller query after ContextSizeExceededError' do
+      query = 'x' * 100
+      allow(chat).to receive(:guard_query_length).and_return(query)
+      err = Camel::Errors::ContextSizeExceededError.new(
+        '400 exceed_context_size_error',
+        n_ctx: 4096, n_prompt_tokens: 5000
+      )
+      queries = []
+      expect(docs).to receive(:find_where).exactly(2).times do |q, *|
+        queries << q
+        raise err if queries.length == 1
+        records
+      end
+      expect(chat.find_document_records(query)).to eq records
+      expect(queries[0]).to eq query
+      # 100 chars * (4096*0.9) / 5000 = 73
+      expect(queries[1].length).to eq 73
+    end
+
+    it 'propagates when the retry also exceeds the context' do
+      err = Camel::Errors::ContextSizeExceededError.new(
+        '400 exceed_context_size_error', n_ctx: 4096
+      )
+      expect(docs).to receive(:find_where).and_raise(err).twice
+      expect { chat.find_document_records('q') }
+        .to raise_error(Camel::Errors::ContextSizeExceededError)
+    end
+
+    it 'propagates when n_ctx is absent from the error' do
+      err = Camel::Errors::ContextSizeExceededError.new('400 no window size')
+      expect(docs).to receive(:find_where).and_raise(err).once
+      expect { chat.find_document_records('q') }
+        .to raise_error(Camel::Errors::ContextSizeExceededError)
     end
   end
 

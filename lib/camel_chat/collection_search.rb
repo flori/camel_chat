@@ -37,14 +37,28 @@ module CamelChat::CollectionSearch
         prompt:     embedding_prompt,
       }
     )
-    records = @documents.find_where(
-      effective_query,
-      tags:,
-      prompt:         embedding_prompt,
-      text_size:,
-      text_count:,
-      min_similarity:
-    )
+    begin
+      records = @documents.find_where(
+        effective_query,
+        tags:,
+        prompt:         embedding_prompt,
+        text_size:,
+        text_count:,
+        min_similarity:
+      )
+    rescue Camel::Errors::ContextSizeExceededError => e
+      n_ctx = e.n_ctx
+      raise e unless n_ctx
+      effective_query = truncate_for_retry(effective_query, e)
+      records = @documents.find_where(
+        effective_query,
+        tags:,
+        prompt:         embedding_prompt,
+        text_size:,
+        text_count:,
+        min_similarity:
+      )
+    end
     log(
       :info, 'Embedding search response',
       data: {
@@ -59,21 +73,74 @@ module CamelChat::CollectionSearch
   end
 
   # Truncates the query so its estimated token count fits within the
-  # embedding model's context window. Uses proportional scaling derived
-  # from the crude estimator — no magic ratio.
+  # configured margin of the embedding model's context window (default
+  # 90 %). The margin absorbs the crude estimator's drift on token-dense
+  # content (code, stack traces). Uses proportional scaling — no magic
+  # byte ratio.
   #
   # @param query [String] the raw search query
   # @return [String] the query, possibly truncated
   def guard_query_length(query)
-    ctx = config.embedding.model.context_length
+    ctx = embedding_context_length
     return query unless ctx
+    truncate_to_budget(query, (ctx * context_margin).to_i)
+  end
 
+  # Resolves the embedding model's context window. Prefers the value seeded
+  # from the engine's `n_ctx` into the `models` table (ground truth that
+  # survives restarts and model swaps); falls back to the static `config.yml`
+  # value when the record is absent or the field is `nil`.
+  #
+  # @return [Integer, nil] the context window in tokens, or `nil` if unknown
+  def embedding_context_length
+    db_ctx = models::Model
+      .where(engine_id: config.embedding.model.id).first&.context_length
+    db_ctx || config.embedding.model.context_length
+  end
+
+  # The fraction of the embedding context window available for the query.
+  # Sourced from `config.embedding.model.context_margin_ratio`; a 0.9
+  # fallback covers configs predating the key.
+  #
+  # @return [Float] the context margin ratio (0.0..1.0)
+  def context_margin
+    config.embedding.model.context_margin_ratio? || 0.9
+  end
+
+  # Truncates +query+ so its estimated token count fits within +budget+
+  # tokens, scaling the character length proportionally. Logs a warning only
+  # when truncation actually happens.
+  #
+  # @param query [String] the query to truncate
+  # @param budget [Integer] the maximum estimated token count allowed
+  # @return [String] the query, possibly truncated
+  def truncate_to_budget(query, budget)
     es = CamelChat::TokenEstimator.estimate(query)
-    return query if es.tokens <= ctx
-
-    max_chars = (query.length * ctx / es.tokens).to_i
+    return query if es.tokens <= budget
+    max_chars = (query.length * budget / es.tokens).to_i
     log(:warn, 'Query exceeds embedding context, truncating',
-        data: { query_tokens: es.tokens, ctx:, max_chars: })
+        data: { query_tokens: es.tokens, budget:, max_chars: })
+    query[0, max_chars]
+  end
+
+  # Shrinks +query+ so it fits the engine's reported context window after a
+  # {Camel::Errors::ContextSizeExceededError}. Scales by the engine's own
+  # +n_prompt_tokens+ count rather than re-running the crude estimator, so
+  # the retry shrinks by the observed overflow instead of repeating the
+  # undercount that caused it. Falls back to +n_ctx+ when the field is
+  # absent from the error body.
+  #
+  # @param query [String] the query that just overflowed
+  # @param error [Camel::Errors::ContextSizeExceededError] the raised error
+  # @return [String] the query, truncated to the safe budget
+  def truncate_for_retry(query, error)
+    n_ctx  = error.n_ctx
+    tokens = error.n_prompt_tokens
+    target = (n_ctx * context_margin).to_i
+    scale  = tokens&.positive? ? tokens : n_ctx
+    max_chars = (query.length * target / scale).to_i
+    log(:warn, 'Reshaping query from engine token count',
+        data: { target:, n_ctx:, tokens:, max_chars: })
     query[0, max_chars]
   end
 
