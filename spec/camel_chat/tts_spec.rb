@@ -154,7 +154,7 @@ describe CamelChat::TTS do
       sleep 0.2 until payload
 
       expect(payload[:input]).to eq 'hello'
-      expect(payload[:response_format]).to eq 'pcm'
+      expect(payload[:response_format]).to eq 'wav'
       expect(payload[:stream]).to be false
       expect(payload).not_to have_key(:voice)
     end

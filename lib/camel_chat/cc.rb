@@ -224,7 +224,7 @@ module CC
 
       TTS_URL = set do
         description 'Base URL for the TTS (Text-to-Speech) service'
-        default     'http://localhost:8880'
+        default     { CC::CAMEL::URL }
         required    true
         sensitive   true
         decode      { URI.parse(_1) if _1.present? }
@@ -269,7 +269,7 @@ module CC
 
         URL = set do
           description 'Base URL for the ASR (Speech-to-Text) service'
-          default     'http://localhost:8880'
+          default     { CC::CAMEL::URL }
           required    true
           sensitive   true
           decode      { URI.parse(_1) if _1.present? }

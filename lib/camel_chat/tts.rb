@@ -156,7 +156,7 @@ class CamelChat::TTS
       data = {
         model:           @voice_model,
         input:           block,
-        response_format: 'pcm', # This is currently ignored by audio.cpp 😿
+        response_format: 'wav', # This is currently ignored by audio.cpp 😿
       }
       if stream = @chat.config.voice.stream?&.enabled
         data |= {
