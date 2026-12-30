@@ -449,7 +449,6 @@ class CamelChat::MessageList
     last = (last || messages.size).clamp(0, messages.size)
     messages = messages[-last..-1].to_ary
     use_pager do |output|
-      messages = clean_messages(messages:)
       messages = messages.with_infobar(
         output:  STDERR,
         label:   'Message',
@@ -782,12 +781,20 @@ class CamelChat::MessageList
                    message.thinking.full? { @chat.markdown.on? ? @chat.kramdown_ansi_parse(_1) : _1 }
                  end
                end
-    content       = message.content.full? { @chat.markdown.on? ? @chat.kramdown_ansi_parse(_1) : _1 }
+    content = if message.role == 'tool'
+                ''
+              else
+                message.content.full? { @chat.markdown.on? ? @chat.kramdown_ansi_parse(_1) : _1 }
+              end
     message_text  = display_sender(message)
+    if message.role == 'tool' && (tn = message.tool_name)
+      summary = CamelChat::Compaction.tool_summary_line(tn, message.content.to_s)
+      message_text = "#{message_text} #{summary}"
+    end
     if thinking
       message_text += [ ?:, thinking, talk_annotate(think_loud:) { content } ].compact.
         map(&:chomp) * ?\n
-    else
+    elsif message.role != 'tool'
       message_text += ":\n#{content}"
     end
     message_text
