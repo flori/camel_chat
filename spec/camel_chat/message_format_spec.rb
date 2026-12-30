@@ -49,27 +49,15 @@ describe CamelChat::MessageFormat do
   end
 
   describe '#display_sender' do
-    it 'renders the configured icon and color for every role' do
+    it 'renders the role color and bold for every role' do
       expect(chat.display_sender(message('user', sender_name: 'Florian')))
-        .to eq "📨 \e[1m\e[38;5;220m👨 Florian\e[0m\e[0m"
+        .to eq "\e[1m\e[38;5;220m👨 Florian\e[0m\e[0m"
       expect(chat.display_sender(message('assistant', sender_name: 'Miyu')))
-        .to eq "📨 \e[1m\e[38;5;111m🤖 Miyu\e[0m\e[0m"
+        .to eq "\e[1m\e[38;5;111m🤖 Miyu\e[0m\e[0m"
       expect(chat.display_sender(message('tool', sender_name: 'grep')))
-        .to eq "📨 \e[1m\e[38;5;106m🪛 grep\e[0m\e[0m"
+        .to eq "\e[1m\e[38;5;106m🪛 grep\e[0m\e[0m"
       expect(chat.display_sender(message('system')))
-        .to eq "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m"
-    end
-
-    it 'swaps the envelope icon for a camera when images are present' do
-      sender = chat.display_sender(message('assistant', sender_name: 'Miyu', images: %w[cat.jpg]))
-      expect(sender).to eq "📸 \e[1m\e[38;5;111m🤖 Miyu\e[0m\e[0m"
-    end
-  end
-
-  describe '#message_type' do
-    it 'returns the camera icon for image messages and the envelope otherwise' do
-      expect(chat.message_type(%w[ image ])).to eq ?📸
-      expect(chat.message_type([])).to eq ?📨
+        .to eq "\e[1m\e[38;5;213msystem\e[0m\e[0m"
     end
   end
 

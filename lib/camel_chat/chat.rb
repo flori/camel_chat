@@ -311,6 +311,17 @@ class CamelChat::Chat
 
   private
 
+  # Builds the terminal input prompt, rendering the configured user-role
+  # template (icon + name) in the user role color, followed by a `"> "`
+  # suffix.
+  #
+  # @return [String] the formatted prompt string
+  def build_input_prompt
+    bold { role_color('user') {
+      role_template('user') % { sender_name: user }
+    } } + bold { "> " }
+  end
+
   # Wrapper for engine.chat to provide consistent logging of all arguments.
   #
   # @param opts [Hash] keyword arguments for the chat call
@@ -420,7 +431,7 @@ class CamelChat::Chat
       tools_were_called = false
       enable_content_parsing
       type         = :terminal_input
-      input_prompt = bold { color(172) { message_type(@images) + " user" } } + bold { "> " }
+      input_prompt = build_input_prompt
       begin
         tools_were_called = tool_call_processor.drain do
           |index, tool_name, content, tool_call_id|

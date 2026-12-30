@@ -448,7 +448,7 @@ describe CamelChat::MessageList do
       expect(chat).to receive(:markdown).and_return(double(on?: false))
       list << CamelChat::Message.new(role: 'assistant', content: 'hello')
       expect(STDOUT).to receive(:puts).
-        with("📨 \e[1m\e[38;5;111massistant\e[0m\e[0m:\nhello\n")
+        with("\e[1m\e[38;5;111massistant\e[0m\e[0m:\nhello\n")
       expect(list.show_last).to be_a described_class
     end
 
@@ -579,7 +579,7 @@ describe CamelChat::MessageList do
       expect(chat).to receive(:think_loud).and_return(double(on?: false)).at_least(:once)
       list << CamelChat::Message.new(role: 'assistant', content: 'world')
       expect(STDOUT).to receive(:puts).
-        with("📨 \e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld\n")
+        with("\e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld\n")
       list.show_last
     end
 
@@ -590,8 +590,8 @@ describe CamelChat::MessageList do
       list << CamelChat::Message.new(role: 'user', content: 'world')
       expect(STDOUT).to receive(:puts).
         with(
-          "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\nhello\n" \
-          "📨 \e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
+          "\e[1m\e[38;5;213msystem\e[0m\e[0m:\nhello\n" \
+          "\e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
         )
       list.list_conversation(all: true)
     end
@@ -607,9 +607,9 @@ describe CamelChat::MessageList do
       expect(chat).to receive(:think_loud).and_return(double(on?: true)).at_least(:once)
       expect(STDOUT).to receive(:puts).
         with(
-          "📨 \e[1m\e[38;5;213msystem\e[0m\e[0m:\n" \
+          "\e[1m\e[38;5;213msystem\e[0m\e[0m:\n" \
           "💭\nI need to say something nice…\n\n💬\nhello\n" \
-          "📨 \e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
+          "\e[1m\e[38;5;220muser\e[0m\e[0m:\nworld\n"
         )
       list.set_system_prompt nil
       list << CamelChat::Message.new(
@@ -722,11 +722,4 @@ describe CamelChat::MessageList do
     ]
   end
 
-  it 'can display messages with images' do
-    expect(list.message_type([])).to eq ?📨
-  end
-
-  it 'can display messages without images' do
-    expect(list.message_type(%w[ image ])).to eq ?📸
-  end
 end

@@ -1,13 +1,9 @@
 # A module that provides formatting functionality for chat messages.
 #
-# The MessageFormat module encapsulates methods for determining message icons
-# based on whether images are present, and for conditionally annotating content
+# The MessageFormat module encapsulates methods for determining role-based
+# colors and display templates, and for conditionally annotating content
 # with thinking or talk indicators. It supports customizable formatting of
 # message text for display in terminal interfaces.
-#
-# @example Using message_type to determine icon based on images
-#   message_type([])        # => "📨"
-#   message_type(["image"]) # => "📸"
 #
 # @example Annotating content with thinking indicator
 #   think_annotate { "Thinking..." } # => "💭\nThinking...\n" (when think is enabled)
@@ -15,32 +11,41 @@
 # @example Annotating content with talk indicator
 #   talk_annotate { "Speaking..." } # => "💬\nSpeaking...\n" (when think is enabled)
 module CamelChat::MessageFormat
-  # Returns the terminal color code associated with the message's role.
+  # Returns the terminal color code associated with the message's role,
+  # or applies the role color to the block's output when a block is given.
   #
-  # @param message [ CamelChat::Message ] the message object to determine the
-  #   color for
-  # @return [ Integer ] the color code corresponding to the role
-  def role_color(message)
-    case message.role
+  # @param message [ CamelChat::Message, String ] a message object or a
+  #   bare role string (e.g. `'user'`)
+  # @yield optional block whose return value is wrapped in the role color
+  # @return [ Integer, String ] the color code, or the colored block output
+  def role_color(message, &block)
+    role = message.ask_and_send_or_self(:role)
+    colored = case role
     when 'user'      then 220
     when 'assistant' then 111
     when 'system'    then 213
     when 'tool'      then 106
     else                  210
     end
+    if block
+      color(colored, &block)
+    else
+      colored
+    end
   end
 
   # Returns the formatting template for the message sender's role.
   #
   # The template is retrieved from the chat configuration based on the
-  # message's role.
-  # If no specific template is found for the role, it falls back to the default
+  # role. If no specific template is found, it falls back to the default
   # role template.
   #
-  # @param message [ CamelChat::Message ] the message object
+  # @param message [ CamelChat::Message, String ] a message object or a
+  #   bare role string
   # @return [ String ] the formatting template string
   def role_template(message)
-    chat.config.roles[message.role] || chat.config.roles.default
+    role = message.ask_and_send_or_self(:role)
+    chat.config.roles[role] || chat.config.roles.default
   end
 
   # Returns the display name for the message sender.
@@ -49,7 +54,8 @@ module CamelChat::MessageFormat
   # template or the raw name based on the `template` parameter.
   # Otherwise, it returns the message role.
   #
-  # @param message [ CamelChat::Message ] the message object
+  # @param message [ CamelChat::Message, String ] a message object or a
+  #   bare role string
   # @param template [ Boolean ] whether to apply the role formatting template
   #   (default: true)
   #
@@ -66,25 +72,15 @@ module CamelChat::MessageFormat
     end
   end
 
-  # Formats the sender's identity for display in the terminal, including
-  # the message icon and the sender's name or role with appropriate coloring.
+  # Formats the sender's identity for display in the terminal, rendering
+  # the sender's name or role with the appropriate role color and bold.
   #
-  # @param message [ CamelChat::Message ] the message object to format
+  # @param message [ CamelChat::Message, String ] a message object or a
+  #   bare role string
   # @return [ String ] the formatted string representing the sender
   def display_sender(message)
-    color = role_color(message)
     name  = sender_name_displayed(message)
-    message_type(message.images) + " " + bold { color(color) { name } }
-  end
-
-  # The message_type method determines the appropriate message icon based on
-  # whether images are present.
-  #
-  # @param images [ Array ] an array of images
-  #
-  # @return [ String ] returns 📸 if images are present, 📨 otherwise
-  def message_type(images)
-    images.present? ? ?📸 : ?📨
+    bold { role_color(message) { name } }
   end
 
   # Returns the current chat context.

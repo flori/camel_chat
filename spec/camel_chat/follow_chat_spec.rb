@@ -39,7 +39,7 @@ describe CamelChat::FollowChat do
     message = CamelChat::Message.new(role: 'assistant', content: 'world')
     response = double(message:, done: false)
     expect(output).to receive(:print).with(
-      "\e[1;1H", "\e[J", "📨 \e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld"
+      "\e[1;1H", "\e[J", "\e[1m\e[38;5;111massistant\e[0m\e[0m:\nworld"
     )
     follow_chat.call(response)
     response = double(
