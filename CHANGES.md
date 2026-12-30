@@ -1,5 +1,47 @@
 # Changes
 
+## 2026-12-30 v0.0.3
+
+### Features
+- Added `-T` flag to `/list` and `/last` commands to display message
+  timestamps.
+- Displayed live thinking mode state and level details in `/model info` output.
+- Implemented logging for model capability fallbacks, including warnings for
+  disabled `thinking` or `tools` features and informational messages for
+  automatic `context_length` adjustments.
+
+### Improvements
+- Refactored model metadata output to use `feedback` instead of `puts` and
+  updated separators to use `kramdown_ansi_parse('---')`.
+- Replaced `meta.llamaswap.enable_thinking` with
+  `capabilities.thinking.supported` for standardized thinking detection; effort
+  tiers are now read from `capabilities.effort.<tier>.supported`, falling back
+  to `[enabled, disabled]` when absent.
+- Updated `model_with_favourite` to display `(id)` when the model ID differs
+  from its name and appended `@url` for multi-engine disambiguation.
+- Removed the `clean_messages` pre-pass from `list_conversation`; tool messages
+  are now rendered as one-liners using `tool_summary_line` from
+  `CamelChat::Compaction` in `message_text_for`.
+- Removed the `message_type` method and associated icon logic (📨/📸) from
+  `display_sender`; role coloring and bolding are now applied directly via
+  `role_color`.
+- Extracted `build_input_prompt` in `chat.rb` to encapsulate terminal input
+  prompt construction.
+- Relabeled "Thinking:" to "Thinking Levels:" in `/model info` and printed
+  "Thinking: Unavailable" for models lacking thinking capabilities.
+
+### Testing
+- Updated `spec/camel_chat/model_handling_spec.rb` to expect `feedback` calls
+  instead of `$stdout.puts`.
+- Updated `spec/camel_chat/information_spec.rb` to match new thinking state
+  output.
+- Updated `spec/camel_chat/commands_spec.rb` to include `timestamp: false` in
+  mock expectations for `list_conversation` and `show_last`.
+- Removed `message_type` test cases and updated `display_sender` assertions in
+  `spec/camel_chat/message_format_spec.rb` and
+  `spec/camel_chat/message_list_spec.rb` to reflect the removal of icon
+  prefixes.
+
 ## 2026-12-30 v0.0.2
 
 ### Breaking
