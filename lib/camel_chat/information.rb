@@ -102,11 +102,15 @@ module CamelChat::Information
     output.puts "🧠 Current chat model is #{bold{@model}}."
     output.puts   "  Capabilities: #{Array(@model_metadata&.capabilities).joined}"
     output.puts   "  Modalities: #{Array(@model_metadata&.modalities).joined}"
+
     if @model_metadata&.thinking
       thinking = @model_metadata.thinking
       levels   = Array(thinking).map { normalize_think_state(_1) }
       default  = normalize_think_state(thinking.first)
-      output.puts "  Thinking: #{levels.joined} (default: #{bold{default}})"
+      output.print '  '; think_mode.show(output:)
+      output.puts "  Thinking Levels: #{levels.joined} (default: #{bold{default}})"
+    else
+      output.puts "  Thinking: Unavailable"
     end
 
     ctx = @model_metadata&.context_length

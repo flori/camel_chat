@@ -157,7 +157,7 @@ describe CamelChat::Information do
       expect(out.string).to include('Current chat model is')
       expect(out.string).to include('Capabilities: completion')
       expect(out.string).to include('Modalities: vision')
-      expect(out.string).not_to include('Thinking:')
+      expect(out.string).to include('Thinking: Unavailable')
     end
 
     it 'prints thinking levels and default' do
@@ -166,7 +166,7 @@ describe CamelChat::Information do
       ))
       out = StringIO.new
       chat.info_model(output: out)
-      expect(out.string).to include('Thinking:')
+      expect(out.string).to include('Thinking Levels:')
       expect(out.string).to include('low')
       expect(out.string).to include('default:')
     end

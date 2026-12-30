@@ -257,7 +257,6 @@ module CamelChat::ModelHandling
       updated_at:     record.updated_at&.iso8601
     }
 
-    puts
     puts magenta { "🧠 Model record: #{payload[:name]}" }
     puts dark { '─' * 50 }
     payload.each do |key, value|
@@ -615,6 +614,14 @@ module CamelChat::ModelHandling
   # modalities. A vanilla OpenAI endpoint whose `/props` 404s still yields
   # tools + vision from the element alone.
   #
+  # Thinking support is detected from two sources, first one wins:
+  #   1. `/props` `reasoning_effort_levels` (models that report granular
+  #      effort levels such as `low`/`high`/`max`).
+  #   2. `meta.llamaswap.enable_thinking` from the `/v1/models` element —
+  #      a static flag set in llama-swap `config.yaml` for reasoning models
+  #      that only expose a boolean `enable_thinking` chat-template kwarg
+  #      (Gemma 4, Qwen 3/3.5, DeepSeek R1).
+  #
   # @param model_data [Object] the `/v1/models` element
   # @param engine [Camel::Client] the client
   # @return [Array<Array<String>>] +[capabilities, thinking, modalities]+
@@ -632,6 +639,9 @@ module CamelChat::ModelHandling
     thinking = []
     if caps&.supports_reasoning_effort
       thinking = Array(caps.reasoning_effort_levels)
+      capabilities << 'thinking'
+    elsif model_data.meta&.llamaswap&.enable_thinking
+      thinking = %w[ enabled disabled ]
       capabilities << 'thinking'
     end
 
