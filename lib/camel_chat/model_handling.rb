@@ -694,10 +694,12 @@ module CamelChat::ModelHandling
     @model_metadata = ensure_model_present(model, engine:)
     if think? && !@model_metadata.can?('thinking')
       think_mode.selected = 'disabled'
+      log(:warn, "Thinking disabled for #{model}: model does not support it.")
     end
 
     if tools_support.on? && !@model_metadata.can?('tools')
       tools_support.set false
+      log(:warn, "Tools disabled for #{model}: model does not support it.")
     end
 
     # Bump the session context to the model's actual window when the
@@ -706,6 +708,7 @@ module CamelChat::ModelHandling
     md_ctx = @model_metadata&.context_length
     if md_ctx && md_ctx > session.context_length &&
        session.context_length == config.model.context_length
+      log(:info, "Context length bumped #{session.context_length} -> #{md_ctx} for #{model}.")
       session.update(context_length: md_ctx)
     end
   end
