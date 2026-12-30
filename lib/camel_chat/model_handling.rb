@@ -257,14 +257,14 @@ module CamelChat::ModelHandling
       updated_at:     record.updated_at&.iso8601
     }
 
-    puts magenta { "🧠 Model record: #{payload[:name]}" }
-    puts dark { '─' * 50 }
+    feedback magenta { "🧠 Model record: #{payload[:name]}" }
+    feedback kramdown_ansi_parse('---')
     payload.each do |key, value|
       next if value.nil? || value == []
       label = key.to_s.tr('_', ' ').upcase.ljust(16)
-      puts "  #{yellow { label }} #{value}"
+      feedback "  #{yellow { label }} #{value}"
     end
-    puts dark { '─' * 50 }
+    feedback kramdown_ansi_parse('---')
     nil
   end
 

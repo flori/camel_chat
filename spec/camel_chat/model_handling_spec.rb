@@ -331,7 +331,7 @@ describe CamelChat::ModelHandling do
     end
 
     it 'displays the record via puts' do
-      expect($stdout).to receive(:puts).at_least(:once)
+      expect(chat).to receive(:feedback).at_least(:once)
       chat.show_model_metadata('showme')
     end
 
