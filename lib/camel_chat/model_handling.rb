@@ -223,9 +223,8 @@ module CamelChat::ModelHandling
     return if records.empty?
     return records.first.engine_id if records.size == 1
     entries = records.map { |r|
-      model_with_favourite(
-        Struct.new(:id, :name).new(r.engine_id, r.name), favourited: false
-      )
+      struct = Struct.new(:id, :name, :url).new(r.engine_id, r.name, r.engine_url_prefix)
+      model_with_favourite(struct, favourited: false)
     }
     choose_entry(entries, prompt: 'Which model record shall we edit? %s')&.value
   end
@@ -615,12 +614,11 @@ module CamelChat::ModelHandling
   # tools + vision from the element alone.
   #
   # Thinking support is detected from two sources, first one wins:
-  #   1. `/props` `reasoning_effort_levels` (models that report granular
-  #      effort levels such as `low`/`high`/`max`).
-  #   2. `meta.llamaswap.enable_thinking` from the `/v1/models` element —
-  #      a static flag set in llama-swap `config.yaml` for reasoning models
-  #      that only expose a boolean `enable_thinking` chat-template kwarg
-  #      (Gemma 4, Qwen 3/3.5, DeepSeek R1).
+  #   1. `/props` `reasoning_effort_levels` (runtime, loaded model).
+  #   2. `capabilities.thinking.supported` from the `/v1/models` element
+  #      (catalog, works for unloaded models). Effort tiers are read from
+  #      `capabilities.effort.<tier>.supported`; when absent, a binary
+  #      `[enabled, disabled]` pair is seeded.
   #
   # @param model_data [Object] the `/v1/models` element
   # @param engine [Camel::Client] the client
@@ -640,8 +638,12 @@ module CamelChat::ModelHandling
     if caps&.supports_reasoning_effort
       thinking = Array(caps.reasoning_effort_levels)
       capabilities << 'thinking'
-    elsif model_data.meta&.llamaswap&.enable_thinking
-      thinking = %w[ enabled disabled ]
+    elsif caps_hash&.thinking&.supported
+      thinking = caps_hash.effort&.supported ?
+        %w[ low medium high xhigh max ].select {
+          caps_hash.effort.public_send(_1)&.supported
+        } :
+        %w[ enabled disabled ]
       capabilities << 'thinking'
     end
 
@@ -685,8 +687,14 @@ module CamelChat::ModelHandling
   # @return [SearchUI::Wrapper] a wrapper keyed on the model's `id` with the
   #   decorated display string
   def model_with_favourite(model_data, favourited: false)
-    name = model_data.name || model_data.id
-    display = prefix_favourite("#{name}", favourited)
+    id   = model_data.id
+    name = model_data.name || id
+    url  = model_data.url.full? { ' @' + _1 }
+    if id != name
+      display = prefix_favourite("#{name} (#{id})#{url}", favourited)
+    else
+      display = prefix_favourite("#{name}#{url}", favourited)
+    end
     SearchUI::Wrapper.new(model_data.id, display:)
   end
 
