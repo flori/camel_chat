@@ -83,6 +83,15 @@ module CamelChat::MessageFormat
     bold { role_color(message) { name } }
   end
 
+  # Returns the ISO 8601 timestamp for a message's group time.
+  #
+  # @param message [CamelChat::Message] the message to read the group time from
+  # @return [String, nil] the ISO 8601 formatted timestamp, or `nil` if the
+  #   message has no `group_time` assigned
+  def display_timestamp(message)
+    message.group_time&.iso8601
+  end
+
   # Returns the current chat context.
   #
   # This method ensures that the formatting logic has access to the chat's

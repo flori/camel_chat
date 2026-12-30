@@ -137,12 +137,12 @@ describe CamelChat::Commands, protect_env: true do
 
   describe '/list' do
     it 'returns :next when input is "/list(?:\\s+(\\d*))? "' do
-      expect(chat.messages).to receive(:list_conversation).with(4, think_loud: true, all: false)
+      expect(chat.messages).to receive(:list_conversation).with(4, think_loud: true, all: false, timestamp: false)
       expect(chat.handle_input("/list 2")).to eq :next
     end
 
     it 'passes all: true with /list -a' do
-      expect(chat.messages).to receive(:list_conversation).with(nil, think_loud: true, all: true)
+      expect(chat.messages).to receive(:list_conversation).with(nil, think_loud: true, all: true, timestamp: false)
       expect(chat.handle_input("/list -a")).to eq :next
     end
   end
@@ -154,17 +154,17 @@ describe CamelChat::Commands, protect_env: true do
     end
 
     it 'returns :next when input is "/last 2"' do
-      expect(chat.messages).to receive(:show_last).with(2, all: false, think_loud: true, pager: true)
+      expect(chat.messages).to receive(:show_last).with(2, all: false, think_loud: true, pager: true, timestamp: false)
       expect(chat.handle_input("/last 2")).to eq :next
     end
 
     it 'returns :next when input is "/last -d 2"' do
-      expect(chat.messages).to receive(:show_last).with(2, all: false, think_loud: true, pager: false)
+      expect(chat.messages).to receive(:show_last).with(2, all: false, think_loud: true, pager: false, timestamp: false)
       expect(chat.handle_input("/last -d 2")).to eq :next
     end
 
     it 'passes all: true with /last -a' do
-      expect(chat.messages).to receive(:show_last).with(1, all: true, think_loud: true, pager: true)
+      expect(chat.messages).to receive(:show_last).with(1, all: true, think_loud: true, pager: true, timestamp: false)
       expect(chat.handle_input("/last -a")).to eq :next
     end
 

@@ -444,7 +444,7 @@ class CamelChat::MessageList
   #
   # @return [CamelChat::MessageList] self, allowing for method chaining.
   def list_conversation(last = nil, think_loud: @chat.think_loud.on?,
-                        all: false)
+                        all: false, timestamp: false)
     messages = all ? @messages : @messages.select { _1.role == 'assistant' }
     last = (last || messages.size).clamp(0, messages.size)
     messages = messages[-last..-1].to_ary
@@ -456,7 +456,7 @@ class CamelChat::MessageList
         message: @chat.infobar_message,
       )
       messages.each do |message|
-        output.puts message_text_for(message, think_loud:)
+        output.puts message_text_for(message, think_loud:, timestamp:)
         +infobar
       end
       infobar.clear
@@ -482,7 +482,7 @@ class CamelChat::MessageList
   # @return [CamelChat::MessageList, nil] self if messages were displayed,
   #   or nil if no valid messages were found to show.
   def show_last(n = nil, pager: true, think_loud: @chat.think_loud.on?,
-                all: false)
+                all: false, timestamp: false)
     n ||= 1
     messages = all ? @messages : @messages.select { _1.role == 'assistant' }
     n = n.clamp(0..messages.size)
@@ -497,7 +497,7 @@ class CamelChat::MessageList
         message: @chat.infobar_message,
       )
       last_messages.each do |message|
-        output.puts message_text_for(message, think_loud:)
+        output.puts message_text_for(message, think_loud:, timestamp:)
         +infobar
       end
       infobar.clear
@@ -775,7 +775,7 @@ class CamelChat::MessageList
   #   Defaults to the global chat setting.
   #
   # @return [String] the formatted text representation of the message
-  def message_text_for(message, think_loud: @chat.think_loud.on?)
+  def message_text_for(message, think_loud: @chat.think_loud.on?, timestamp: false)
     thinking = if think_loud
                  think_annotate(think_loud:) do
                    message.thinking.full? { @chat.markdown.on? ? @chat.kramdown_ansi_parse(_1) : _1 }
@@ -786,7 +786,10 @@ class CamelChat::MessageList
               else
                 message.content.full? { @chat.markdown.on? ? @chat.kramdown_ansi_parse(_1) : _1 }
               end
-    message_text  = display_sender(message)
+    message_text = display_sender(message)
+    if timestamp and ts = display_timestamp(message)
+      message_text += color(244) { ' (%s)' % ts }
+    end
     if message.role == 'tool' && (tn = message.tool_name)
       summary = CamelChat::Compaction.tool_summary_line(tn, message.content.to_s)
       message_text = "#{message_text} #{summary}"

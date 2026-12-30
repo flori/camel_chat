@@ -260,15 +260,15 @@ module CamelChat::Commands
 
   command(
     name: :list,
-    regexp: %r(^/list((?:\s+(?:-[ast]))*)(?:\s+(\d*))?$),
-    options: '[-a|-t|-s|n=1]',
+    regexp: %r(^/list((?:\s+(?:-[astT]))*)(?:\s+(\d*))?$),
+    options: '[-a|-t|-T|-s|n=1]',
     help: <<~EOT
       📜 List conversation history
          Options: -a (all messages), -t (show thinking),
-                  -s (hide thinking)
+                  -T (show timestamps), -s (hide thinking)
     EOT
   ) do |opts,number|
-    opts = go_command('ats', opts.to_s)
+    opts = go_command('atsT', opts.to_s)
     n    = 2 * number.to_i if number
     think_loud = if opts[?t]
                    true
@@ -277,22 +277,23 @@ module CamelChat::Commands
                  else
                    self.think_loud.on?
                  end
-    messages.list_conversation(n, think_loud:, all: !!opts[?a])
+    messages.list_conversation(n, think_loud:, all: !!opts[?a],
+                               timestamp: !!opts[?T])
     :next
   end
 
   command(
     name: :last,
-    regexp:  %r(^/last((?:\s+(?:-[adstv]))*)(?:\s+(\d*))?$),
-    options: '[-a|-d|-t|-s|n=1]',
+    regexp:  %r(^/last((?:\s+(?:-[adstvT]))*)(?:\s+(\d*))?$),
+    options: '[-a|-d|-t|-T|-s|n=1]',
     help: <<~EOT
       🔍 Show or speak last message(s)
           Options: -a (all messages), -d (direct),
-                   -t (show thinking), -s (hide thinking),
-                   -v (voice output)
+                   -t (show thinking), -T (show timestamps),
+                   -s (hide thinking), -v (voice output)
     EOT
   ) do |opts,number|
-    opts = go_command('adstv', opts.to_s)
+    opts = go_command('adstvT', opts.to_s)
     n    = number.to_i.clamp(1..)
     if opts[?v]
       messages.speak_last(n)
@@ -305,7 +306,8 @@ module CamelChat::Commands
         else
           self.think_loud.on?
         end
-      messages.show_last(n, think_loud:, pager: !opts[?d], all: !!opts[?a])
+      messages.show_last(n, think_loud:, pager: !opts[?d], all: !!opts[?a],
+                         timestamp: !!opts[?T])
     end
     :next
   end
