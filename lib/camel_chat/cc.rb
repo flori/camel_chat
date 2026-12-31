@@ -420,18 +420,15 @@ module CC
           end
 
           WORKFLOW = set do
-            description 'ComfyUI workflow as JSON string'
+            description <<~EOT
+              ComfyUI workflow as JSON string.
+              Node naming contract:
+              - Prompt node: _meta.title must be "Enter Prompt Text"
+              - Save node:   _meta.title must be "Save Image"
+              - Seed:        any node with a "seed" input key is overwritten
+            EOT
             required    { CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::URL? }
             decode      { JSON.parse(_1).freeze if _1.present? }
-          end
-
-          PROMPT_NODE_ID = set do
-            description 'Prompt node id for the image generating text prompt'
-            required    { CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::URL? }
-          end
-
-          FILENAME_PREFIX_NODE_ID = set do
-            description 'Node id for the image filename prefix'
           end
         end
       end

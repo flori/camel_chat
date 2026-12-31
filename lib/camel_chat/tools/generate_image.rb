@@ -51,8 +51,8 @@ class CamelChat::Tools::GenerateImage
   # @return [String] a JSON string containing either the success URL or an error message
   def execute(tool_call, **opts)
     args   = tool_call.function.arguments
-    prompt = args.prompt.full? or
-      raise CamelChat::ToolFunctionArgumentError, 'require prompt argument for image generation'
+    prompt = args.prompt.full? or raise CamelChat::ToolFunctionArgumentError,
+      'require prompt argument for image generation'
     prefix = args.filename_prefix.full? || 'comfy-ui-image'
     seed   = args.seed.full?
 
@@ -62,28 +62,30 @@ class CamelChat::Tools::GenerateImage
       raise CamelChat::ConfigMissingError,
         'Require env var %s configuration for ComfyUI' %
           CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::URL!.env_var_name
-    workflow    = CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::WORKFLOW.dup
-    prompt_node = CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::PROMPT_NODE_ID
-    prefix_node = CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::FILENAME_PREFIX_NODE_ID?
+    workflow = CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::WORKFLOW.dup
+    workflow.full? or raise CamelChat::CamelChatError, 'ComfyUI workflow is missing'
 
-    workflow.key?(prompt_node) or raise CamelChat::CamelChatError,
-      'ComfyUI workflow or prompt node ID is missing'
+    set_prompt_text = -> key, idx, par {
+      key == '_meta' and par.dig(key, 'title') == 'Enter Prompt Text' and
+        par['inputs']&.[]=('text', prompt)
+    }
+    workflow.deep_transform value: set_prompt_text
 
-    workflow[prompt_node]['inputs']['text'] = prompt
-
-    if prefix_node && workflow.key?(prefix_node)
-      workflow[prefix_node]['inputs']['filename_prefix'] = prefix
-    end
+    set_filename_prefix = -> key, idx, par {
+      key == '_meta' and par.dig(key, 'title') == 'Save Image' and
+        par['inputs']&.[]=('filename_prefix', prefix)
+    }
+    workflow.deep_transform value: set_filename_prefix
 
     seed ||= rand(1 << 53)
     set_seed_value = -> key, idx, par { key == 'seed' and par[key] = seed }
     workflow.deep_transform value: set_seed_value
 
     # 2. Trigger generation
-    url        = URI(service_url.to_s + '/api/prompt')
-    payload    = { prompt: workflow }
-    started    = Time.now
-    prompt_id  = post_url(url, payload).prompt_id
+    url       = URI(service_url.to_s + '/api/prompt')
+    payload   = { prompt: workflow }
+    started   = Time.now
+    prompt_id = post_url(url, payload).prompt_id
 
     prompt_id.nil? and raise CamelChat::CamelChatError,
       "failed to trigger ComfyUI with #{prompt_id}"

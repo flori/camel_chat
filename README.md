@@ -609,6 +609,38 @@ semantic discovery. For comprehensive project context, use the
 `/input context` command instead of loading files into the tool
 call context window.*
 
+### Setting Up `generate_image`
+
+Requires a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
+server. Two environment variables are needed:
+
+| Env var | Purpose |
+| :--- | :--- |
+| `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_URL` | Base URL of the ComfyUI server, e.g. `http://localhost:8188` |
+| `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_WORKFLOW` | The workflow graph as a JSON string |
+
+**Getting the workflow JSON:**
+
+1. Build your image-generation graph in the ComfyUI GUI.
+2. Right-click → **Save (API)** (or *Workflow → Export (API)* in newer
+   versions). This gives you the node-graph JSON.
+3. Paste it as the value of `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_WORKFLOW`.
+
+**Node naming contract:**
+
+The tool locates nodes to modify by their `_meta.title` (the label you
+see in the ComfyUI canvas). Rename the relevant nodes in the GUI to
+match:
+
+| Node role | Required `_meta.title` |
+| :--- | :--- |
+| Text prompt (e.g. `CLIPTextEncode`) | `Enter Prompt Text` |
+| Image save (e.g. `SaveImage`) | `Save Image` |
+
+Any node whose inputs contain a key named `seed` will be overwritten
+automatically — no naming required. The seed defaults to a random
+value within 53-bit integer range (safe for JSON round-trips).
+
 ## Command Reference
 
 Commands not covered in the Power User sections above:
