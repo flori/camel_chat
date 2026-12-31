@@ -67,7 +67,7 @@ class CamelChat::Tools::GenerateImage
 
     set_prompt_text = -> key, idx, par {
       key == '_meta' and par.dig(key, 'title') == 'Enter Prompt Text' and
-        par['inputs']&.[]=('text', prompt)
+        par['inputs']&.[]=(CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::PROMPT_KEY, prompt)
     }
     workflow.deep_transform value: set_prompt_text
 

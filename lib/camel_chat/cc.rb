@@ -430,6 +430,15 @@ module CC
             required    { CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::URL? }
             decode      { JSON.parse(_1).freeze if _1.present? }
           end
+
+          PROMPT_KEY = set do
+            description <<~EOT
+              Input key holding the prompt string in the
+              "Enter Prompt Text" node (e.g. "text", "value")
+            EOT
+            default 'text'
+            required true
+          end
         end
       end
     end
