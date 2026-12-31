@@ -612,12 +612,13 @@ call context window.*
 ### Setting Up `generate_image`
 
 Requires a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
-server. Two environment variables are needed:
+server. Three environment variables are needed:
 
 | Env var | Purpose |
 | :--- | :--- |
 | `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_URL` | Base URL of the ComfyUI server, e.g. `http://localhost:8188` |
 | `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_WORKFLOW` | The workflow graph as a JSON string |
+| `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_PROMPT_KEY` | Input key for the prompt text in the prompt node (default: `text`) |
 
 **Getting the workflow JSON:**
 
