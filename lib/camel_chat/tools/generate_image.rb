@@ -18,8 +18,8 @@ class CamelChat::Tools::GenerateImage
       function: Tool::Function.new(
         name:,
         description: <<~EOT,
-          Image generator – Generates an image using a local ComfyUI server based on a text prompt.
-          Returns a URL to the generated image.
+          Image generator – Generates an image using a local ComfyUI server
+          based on a text prompt. Returns a URL to the generated image.
         EOT
         parameters: Tool::Function::Parameters.new(
           type: 'object',
@@ -31,6 +31,10 @@ class CamelChat::Tools::GenerateImage
             filename_prefix: {
               type: 'string',
               description: 'Optional prefix for the generated image filename'
+            },
+            seed: {
+              type: 'integer',
+              description: 'Optional seed value for the generated image (defaults to random)'
             }
           },
           required: ['prompt']
@@ -50,6 +54,7 @@ class CamelChat::Tools::GenerateImage
     prompt = args.prompt.full? or
       raise CamelChat::ToolFunctionArgumentError, 'require prompt argument for image generation'
     prefix = args.filename_prefix.full? || 'comfy-ui-image'
+    seed   = args.seed.full?
 
     # 1. Prepare the workflow
     #
@@ -69,6 +74,10 @@ class CamelChat::Tools::GenerateImage
     if prefix_node && workflow.key?(prefix_node)
       workflow[prefix_node]['inputs']['filename_prefix'] = prefix
     end
+
+    seed ||= rand(1 << 53)
+    set_seed_value = -> key, idx, par { key == 'seed' and par[key] = seed }
+    workflow.deep_transform value: set_seed_value
 
     # 2. Trigger generation
     url        = URI(service_url.to_s + '/api/prompt')
@@ -101,6 +110,7 @@ class CamelChat::Tools::GenerateImage
       message:  ,
       url:      view_url,
       prompt:   ,
+      seed:     ,
       duration: Tins::Duration.new(Time.now - started).to_human(style: :abbrev),
     }.to_json
   rescue => e

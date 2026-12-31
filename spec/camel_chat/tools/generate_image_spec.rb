@@ -137,6 +137,30 @@ describe CamelChat::Tools::GenerateImage do
       expect(described_class.summary_template(result:)).to\
         include('Failed to generate image:')
     end
+
+    it 'sets the seed in the workflow payload' do
+      const_conf_as(
+        'CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::WORKFLOW' => {
+          '1.2'  => { 'inputs' => { 'text'  => 'before ' } },
+          '57:3' => { 'inputs' => { 'seed'  => 0, 'steps' => 8 } }
+        },
+        'CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::PROMPT_NODE_ID' => '1.2'
+      )
+      arguments.seed = 23
+
+      expect(CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR).to receive(:URL?).
+        and_return(service_url)
+      expect(instance).to receive(:post_url) do |_url, payload|
+        expect(payload[:prompt]['57:3']['inputs']['seed']).to eq 23
+        expect(payload[:prompt]['57:3']['inputs']['steps']).to eq 8
+        OpenStruct.new(prompt_id: '12345')
+      end
+      expect(instance).to receive(:poll_for_image).and_return('seeded.png')
+
+      result = instance.execute(tool_call)
+      json = json_object(result)
+      expect(json.status).to eq 'success'
+    end
   end
 
   it 'can be converted to hash' do
