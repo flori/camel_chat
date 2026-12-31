@@ -71,7 +71,7 @@ class CamelChat::Tools::GenerateImage
     end
 
     # 2. Trigger generation
-    url        = service_url + '/prompt'
+    url        = URI(service_url.to_s + '/api/prompt')
     payload    = { prompt: workflow }
     started    = Time.now
     prompt_id  = post_url(url, payload).prompt_id
@@ -87,7 +87,7 @@ class CamelChat::Tools::GenerateImage
 
     # 4. Construct the final view URL
     # Example: http://host:port/api/view?filename=...&subfolder=&type=output&rand=...
-    view_url       = service_url + '/api/view'
+    view_url       = URI(service_url.to_s + '/api/view')
     view_url.query = URI.encode_www_form(
       filename:, subfolder: '', type: 'output', rand:
     )
@@ -95,7 +95,7 @@ class CamelChat::Tools::GenerateImage
     chat.links << view_url.to_s
 
     message = "Image successfully generated! The user can view it here,"\
-      " give this URL to the user: #{redact_password(view_url)}"
+      " give this URL to the user: #{view_url}"
     {
       status:   'success',
       message:  ,
@@ -148,7 +148,7 @@ class CamelChat::Tools::GenerateImage
   # @param prompt_id [String] the ID of the prompt to track
   # @return [String, nil] the filename of the generated image, or nil if it timed out
   def poll_for_image(service_url, prompt_id)
-    history_url = service_url + '/history'
+    history_url = URI(service_url.to_s + '/api/history/%s' % prompt_id)
     filename = nil
 
     attempts = tool_config.timeout_attempts? || 20
