@@ -35,6 +35,10 @@ class CamelChat::Tools::GenerateImage
             seed: {
               type: 'integer',
               description: 'Optional seed value for the generated image (defaults to random)'
+            },
+            refine: {
+              type: 'boolean',
+              description: 'Enable LLM prompt refinement, if available (default true)'
             }
           },
           required: ['prompt']
@@ -55,6 +59,9 @@ class CamelChat::Tools::GenerateImage
       'require prompt argument for image generation'
     prefix = args.filename_prefix.full? || 'comfy-ui-image'
     seed   = args.seed.full?
+    refine = args.refine != false
+
+    refined_status = refine ? 'requested' : 'disabled'
 
     # 1. Prepare the workflow
     #
@@ -81,6 +88,14 @@ class CamelChat::Tools::GenerateImage
     set_seed_value = -> key, idx, par { key == 'seed' and par[key] = seed }
     workflow.deep_transform value: set_seed_value
 
+    set_refine_value = ->(key, _idx, par) {
+      if key == '_meta' && par.dig(key, 'title') == 'Boolean (Refine Prompt?)'
+        par['inputs']&.[]=('value', refine)
+        refined_status = 'performed' if refine
+      end
+    }
+    workflow.deep_transform value: set_refine_value
+
     # 2. Trigger generation
     url       = URI(service_url.to_s + '/api/prompt')
     payload   = { prompt: workflow }
@@ -91,10 +106,12 @@ class CamelChat::Tools::GenerateImage
       "failed to trigger ComfyUI with #{prompt_id}"
 
     # 3. Poll for completion
-    filename = poll_for_image(service_url, prompt_id)
+    result = poll_for_image(service_url, prompt_id)
 
-    filename.nil? and raise CamelChat::CamelChatError,
+    result.nil? and raise CamelChat::CamelChatError,
        'Image generation took too long or failed'
+
+    filename, refined_prompt = result.values_at(:filename, :refined_prompt)
 
     # 4. Construct the final view URL
     # Example: http://host:port/api/view?filename=...&subfolder=&type=output&rand=...
@@ -108,13 +125,15 @@ class CamelChat::Tools::GenerateImage
     message = "Image successfully generated! The user can view it here,"\
       " give this URL to the user: #{view_url}"
     {
-      status:   'success',
-      message:  ,
-      url:      view_url,
-      prompt:   ,
-      seed:     ,
-      duration: Tins::Duration.new(Time.now - started).to_human(style: :abbrev),
-    }.to_json
+      status:         'success',
+      message:        ,
+      url:            view_url,
+      prompt:         ,
+      refined_prompt: ,
+      refined_status: ,
+      seed:           ,
+      duration:       Tins::Duration.new(Time.now - started).to_human(style: :abbrev),
+    }.compact.to_json
   rescue => e
     chat.log(:error, e, data: { tool: name, prompt: })
     {
@@ -154,30 +173,32 @@ class CamelChat::Tools::GenerateImage
     JSON.parse(response.body, object_class: JSON::GenericObject)
   end
 
-  # Polls the ComfyUI history endpoint until the image is generated or timeout is reached.
+  # Polls the ComfyUI history endpoint until the image is generated
+  # or timeout is reached.
   #
   # @param service_url [URI] the base URL of the ComfyUI server
   # @param prompt_id [String] the ID of the prompt to track
-  # @return [String, nil] the filename of the generated image, or nil if it timed out
+  # @return [Hash, nil] `{:filename, :refined_prompt}` or nil if it
+  #   timed out. `refined_prompt` is nil when the workflow has no
+  #   text-preview node.
   def poll_for_image(service_url, prompt_id)
-    history_url = URI(service_url.to_s + '/api/history/%s' % prompt_id)
-    filename = nil
+    history_url    = URI(service_url.to_s + '/api/history/%s' % prompt_id)
+    filename       = nil
+    refined_prompt = nil
 
     attempts = tool_config.timeout_attempts? || 20
     sleep    = -(tool_config.timeout_duration? || 60)
 
     attempt attempts:, sleep:, exception_class: nil do
-      response = get_url(history_url)
-      output_data = response[prompt_id]
-      filename = output_data&.outputs&.each_pair&.find { |_k, v| v.images }&.last&.images&.first&.filename
-      if filename
-        true # Stop attempting
-      else
-        false # Keep attempting
-      end
+      response       = get_url(history_url)
+      output_data    = response[prompt_id]
+      outputs        = output_data&.outputs
+      filename       = outputs&.each_pair&.find { |_k, v| v.images }&.last&.images&.first&.filename
+      refined_prompt = outputs&.each_pair&.find { |_k, v| v.text }&.last&.text&.first
+      filename ? true : false
     end
 
-    filename
+    filename.full? { { filename:, refined_prompt: } }
   end
 
   self

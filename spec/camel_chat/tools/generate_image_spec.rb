@@ -82,7 +82,8 @@ describe CamelChat::Tools::GenerateImage do
         expect(prompt.dig('57:11', 'inputs', 'shift')).to eq 3
         OpenStruct.new(prompt_id: '12345')
       end
-      expect(instance).to receive(:poll_for_image).and_return('kitten.png')
+      expect(instance).to receive(:poll_for_image)
+        .and_return({ filename: 'kitten.png', refined_prompt: nil })
 
       result = instance.execute(tool_call)
       json = json_object(result)
@@ -101,7 +102,8 @@ describe CamelChat::Tools::GenerateImage do
         expect(seed).to be < (1 << 53)
         OpenStruct.new(prompt_id: '12345')
       end
-      expect(instance).to receive(:poll_for_image).and_return('kitten.png')
+      expect(instance).to receive(:poll_for_image)
+        .and_return({ filename: 'kitten.png', refined_prompt: nil })
 
       result = instance.execute(tool_call)
       json = json_object(result)
