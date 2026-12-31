@@ -65,7 +65,7 @@ module CC
     description 'Browser to use'
 
     default do
-      %w[ open xdg-open ].find { `which 2>/dev/null #{_1}` }.full?(:chomp)
+      %w[ open xdg-open ].find { `which 2>/dev/null #{_1}`.full?(:chomp) }
     end
   end
 
