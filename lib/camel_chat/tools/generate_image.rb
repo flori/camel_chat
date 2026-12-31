@@ -169,8 +169,8 @@ class CamelChat::Tools::GenerateImage
     attempt attempts:, sleep:, exception_class: nil do
       response = get_url(history_url)
       output_data = response[prompt_id]
-
-      if filename = output_data&.outputs&.each_pair&.first&.last&.images&.first&.filename
+      filename = output_data&.outputs&.each_pair&.find { |_k, v| v.images }&.last&.images&.first&.filename
+      if filename
         true # Stop attempting
       else
         false # Keep attempting
