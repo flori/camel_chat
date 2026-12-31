@@ -529,12 +529,13 @@ describe CamelChat::ModelHandling do
 
   describe '#model_with_favourite' do
     it 'wraps model data with a favourite marker' do
-      data = double(id: 'abc', name: 'ABC')
+      data = double(id: 'abc', name: 'ABC', url: 'http://api.example.com/api')
       wrapper = chat.model_with_favourite(data, favourited: true)
       expect(wrapper).to eq 'abc'
       expect(wrapper.value).to eq 'abc'
       expect(wrapper.to_s).to include('ABC')
       expect(wrapper.to_s).to include("\u2B50")
+      expect(wrapper.to_s).to include('http://api.example.com/api')
     end
   end
 
