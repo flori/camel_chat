@@ -1,5 +1,64 @@
 # Changes
 
+## 2027-01-01 v0.0.4
+
+### Features
+- Add `Better` token estimator that profiles character composition per 2 KB
+  chunk and selects a bytes-per-token divisor based on content type (prose,
+  code, JSON, high-entropy)
+- Add `seed` parameter to the `generate_image` tool to allow controlling the
+  random seed for image generation
+- Add `refine` parameter to the `generate_image` tool to enable LLM prompt
+  refinement
+- Add `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_PROMPT_KEY` configuration to customize
+  the input key for the prompt text in the ComfyUI workflow
+- Extract `refined_prompt` from the `PreviewAny` node in the ComfyUI response
+  and include it in the `generate_image` result
+
+### Fixes
+- Fix `TTS` response format to use `'wav'` instead of `'pcm'` to align with
+  `audio.cpp` expectations
+- Update default `TTS` and `ASR` service URLs to derive from `CC::CAMEL::URL`
+  instead of the retired standalone port
+- Fix `generate_image` endpoint URL construction to use `URI` objects and
+  correct `/api/` prefixes
+- Fix image filename extraction in `generate_image` to use `find` instead of
+  `first` to correctly select the image from multiple outputs
+- Update browser command existence check in `cc.rb` to handle `open` or
+  `xdg-open` availability correctly
+
+### Improvements
+- Update `TokenEstimator.estimate` to dispatch `String` input to the new
+  `Better` estimator and raw byte counts to `Crude`
+- Add `.null` and `#+` methods to `Estimate` for summing per-message results
+- Update `Message#token_estimate` to profile content and thinking independently
+  and sum the two `Estimate` results
+- Update `MessageList` estimate and compaction methods to use per-message
+  `inject(Estimate.null)` for more accurate token counting
+- Add structured diagnostic data (`n_ctx`, `n_prompt_tokens`, `backtrace`) to
+  `ContextSizeExceededError` logs
+- Replace hard-coded node-ID lookups in `generate_image` with `_meta.title`
+  matching for better workflow compatibility
+- Change `refine` default in `generate_image` to `false` (opt-in)
+
+### Testing
+- Add `estimate_spec.rb` with coverage for `Estimate` operations and `Better`
+  estimator bucket and chunking logic
+- Update `message_spec.rb` and `write_file_spec.rb` to reflect content-aware
+  token estimation expectations
+- Update `generate_image_spec.rb` to mock `poll_for_image` hash return and
+  verify workflow injections
+- Add spec verifying random seed generation range in `generate_image`
+- Update `model_handling_spec.rb` to include endpoint URL in
+  `model_with_favourite` expectations
+- Update `tts_spec.rb` to expect `'wav'` response format
+
+### Documentation
+- Add `### Setting Up generate_image` section in `README.md` covering
+  environment variables, workflow export, and node naming contract
+- Document `CAMEL_CHAT_TOOLS_IMAGE_GENERATOR_PROMPT_KEY` environment variable
+  in `README.md`
+
 ## 2026-12-30 v0.0.3
 
 ### Features
