@@ -13,7 +13,8 @@ describe CamelChat::Tools::GenerateImage do
 
   before do
     const_conf_as(
-      'CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::WORKFLOW' => z_image_workflow
+      'CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::WORKFLOW'   => z_image_workflow,
+      'CC::CAMEL::CHAT::TOOLS::IMAGE_GENERATOR::PROMPT_KEY' => 'text'
     )
   end
 

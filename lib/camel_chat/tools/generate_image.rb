@@ -38,7 +38,7 @@ class CamelChat::Tools::GenerateImage
             },
             refine: {
               type: 'boolean',
-              description: 'Enable LLM prompt refinement, if available (default true)'
+              description: 'Enable LLM prompt refinement, if available (default false)'
             }
           },
           required: ['prompt']
@@ -59,7 +59,7 @@ class CamelChat::Tools::GenerateImage
       'require prompt argument for image generation'
     prefix = args.filename_prefix.full? || 'comfy-ui-image'
     seed   = args.seed.full?
-    refine = args.refine != false
+    refine = args.refine == true
 
     refined_status = refine ? 'requested' : 'disabled'
 
