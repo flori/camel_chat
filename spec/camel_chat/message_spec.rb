@@ -19,7 +19,7 @@ describe CamelChat::Message do
         es = message.token_estimate(strip_thinking: true)
         expect(es).to be_a CamelChat::TokenEstimator::Estimate
         expect(es.bytes).to eq 11
-        expect(es.tokens).to eq 4
+        expect(es.tokens).to eq 3
       end
 
       it 'includes thinking content by default (strip_thinking: false)' do
@@ -27,7 +27,7 @@ describe CamelChat::Message do
         # "Hello World" (11) + "Let me think about this..." (26) = 37 bytes
         # 37 / 3.5 = 10.57 → ceil = 11
         expect(es.bytes).to eq 37
-        expect(es.tokens).to eq 11
+        expect(es.tokens).to eq 10
       end
 
       it 'handles nil content gracefully' do

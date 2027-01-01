@@ -161,18 +161,19 @@ class CamelChat::MessageList
       .reject(&:summary?)
     return nil if candidates.empty?
 
-    cand_es = CamelChat::TokenEstimator::Crude.new(
-      candidates.sum { |m| m.content.to_s.bytesize }
-    ).perform
+    strip_thinking = @chat.think_strip.on?
+    cand_es = candidates.inject(CamelChat::TokenEstimator::Estimate.null) do |acc, message|
+      acc + message.token_estimate(strip_thinking:)
+    end
     context_before        = @chat.context_usage_colored
     context_filled_before = @chat.context_filled
 
     @chat.log(:info, 'Compaction: starting', data: {
-      context_length: ctx,
-      budget:         budget,
-      cut_index:      cut,
-      candidates:     candidates.size,
-      candidate_bytes: cand_es.bytes_formatted,
+      context_length:   ctx,
+      budget:           budget,
+      cut_index:        cut,
+      candidates:       candidates.size,
+      candidate_bytes:  cand_es.bytes_formatted,
       candidate_tokens: cand_es.tokens_formatted,
       previous_summary: existing_summary ? 'yes' : 'no',
     })
@@ -182,7 +183,7 @@ class CamelChat::MessageList
       previous_summary: existing_summary,
     )
 
-    compact_es = CamelChat::TokenEstimator.estimate(summary_text.bytesize)
+    compact_es = CamelChat::TokenEstimator.estimate(summary_text)
     @chat.log(:info, 'Compaction: summary generated', data: {
       summary_bytes:   compact_es.bytes_formatted,
       summary_tokens:  compact_es.tokens_formatted,
@@ -254,10 +255,9 @@ class CamelChat::MessageList
   #   byte counts for the effective LLM payload.
   def compacted_estimate_tokens
     strip = @chat.think_strip.on?
-    bytes = compacted_messages.sum {
-      _1.token_estimate(strip_thinking: strip).bytes
-    }
-    CamelChat::TokenEstimator.estimate(bytes)
+    compacted_messages.inject(CamelChat::TokenEstimator::Estimate.null) do |acc, message|
+      acc + message.token_estimate(strip_thinking: strip)
+    end
   end
 
   # Estimates the token and byte size of the **full** stored message
@@ -271,10 +271,9 @@ class CamelChat::MessageList
   #   and byte counts for the full conversation payload.
   def full_estimate_tokens
     strip = @chat.think_strip.on?
-    bytes = @messages.sum {
-      _1.token_estimate(strip_thinking: strip).bytes
-    }
-    CamelChat::TokenEstimator.estimate(bytes)
+    @messages.inject(CamelChat::TokenEstimator::Estimate.null) do |acc, message|
+      acc + message.token_estimate(strip_thinking: strip)
+    end
   end
 
   # The clear method removes all non-system messages from the message list.

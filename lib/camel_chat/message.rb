@@ -68,14 +68,19 @@ module CamelChat::MessageMixin
 
   # Estimates the token count for this message's text content.
   #
-  # @param strip_thinking [Boolean] if true, exclude the thinking content
-  #   from the byte count.
-  # @return [CamelChat::TokenEstimator::Estimate] the estimated bytes and
-  #   tokens.
+  # The message body and (optionally) the thinking block are each
+  # profiled independently via {CamelChat::TokenEstimator}, so each
+  # chunk gets its own content-aware divisor rather than one blended
+  # ratio. The two results are summed.
+  #
+  # @param strip_thinking [Boolean] if true, exclude the thinking
+  #   content from the estimate.
+  # @return [CamelChat::TokenEstimator::Estimate] the estimated bytes
+  #   and tokens.
   def token_estimate(strip_thinking: false)
-    bytes  = content.to_s.bytesize
-    bytes += thinking.to_s.bytesize unless strip_thinking
-    CamelChat::TokenEstimator.estimate(bytes)
+    result = CamelChat::TokenEstimator.estimate(content.to_s)
+    result += CamelChat::TokenEstimator.estimate(thinking.to_s) unless strip_thinking
+    result
   end
 
   # Returns true if the message is a tool message.
