@@ -536,8 +536,8 @@ class CamelChat::Chat
       rescue Camel::Errors::ContextSizeExceededError => e
         msg = "Prompt exceeds the model's context window. " \
               "Try /conversation compact or /conversation clean."
-        log(:debug, "Server said: #{e.message}")
-        log(:warn, msg, warn: true)
+        log(:debug, "Server said: #{e.message}", data: { backtrace: e.backtrace })
+        log(:warn, msg, warn: true, data: { n_ctx: e.n_ctx, n_prompt_tokens: e.n_prompt_tokens } )
       rescue Camel::Errors::BadRequestError
         if (think? || tools_support.on?) && !retried
           msg = "Error in think mode/with tool support, switch both off and retry."
